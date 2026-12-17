@@ -1,16 +1,36 @@
 import express from 'express';
 import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import productsRouter from './routes/products.js';
+import salesRouter from './routes/sales.js';
+import reportsRouter from './routes/reports.js';
+import authRouter from './routes/auth.js';
+import { authenticate } from './middleware/auth.js';
 
 dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
+app.use(express.static(path.join(__dirname, '..', '..', 'Interface')));
 
 app.get('/', (req, res) => {
-    res.json({ message: 'SuperCell API rodando' });
+    res.sendFile(path.join(__dirname, '..', '..', 'Interface', 'index.html'));
 });
+
+app.get('/login', (req, res) => {
+    res.sendFile(path.join(__dirname, '..', '..', 'Interface', 'login.html'));
+});
+
+app.use('/api/auth', authRouter);
+app.use('/api/products', authenticate, productsRouter);
+app.use('/api/sales', authenticate, salesRouter);
+app.use('/api/reports', authenticate, reportsRouter);
 
 app.listen(PORT, () => {
     console.log(`Servidor rodando na porta ${PORT}`);

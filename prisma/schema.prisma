@@ -8,6 +8,15 @@ datasource db {
     provider = "postgresql"
 }
 
+model User {
+    id               Int      @id @default(autoincrement())
+    username         String   @unique
+    passwordHash     String
+    role             String   @default("admin")
+    recoveryCodeHash String?
+    createdAt        DateTime @default(now())
+}
+
 model Product {
     id        Int        @id @default(autoincrement())
     name      String
@@ -20,10 +29,14 @@ model Product {
 }
 
 model Sale {
-    id          Int        @id @default(autoincrement())
-    createdAt   DateTime   @default(now())
-    totalAmount Float
-    items       SaleItem[]
+    id            Int        @id @default(autoincrement())
+    createdAt     DateTime   @default(now())
+    totalAmount   Float
+    discount      Float      @default(0)
+    paymentMethod String?
+    amountPaid    Float      @default(0)
+    change        Float      @default(0)
+    items         SaleItem[]
 }
 
 model SaleItem {
