@@ -1,0 +1,18 @@
+# Dependências
+node_modules/
+
+# Variáveis de ambiente
+.env
+
+# Build
+dist/
+
+# Prisma Client gerado
+src/generated/
+
+# Logs
+*.log
+
+# Sistema operacional
+.DS_Store
+Thumbs.db

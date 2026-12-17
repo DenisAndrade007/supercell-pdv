@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: supercell-postgres
+    environment:
+      POSTGRES_USER: supercell
+      POSTGRES_PASSWORD: supercell123
+      POSTGRES_DB: supercell_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - supercell_pgdata:/var/lib/postgresql/data
+
+volumes:
+  supercell_pgdata:

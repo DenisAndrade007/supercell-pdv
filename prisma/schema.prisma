@@ -1,0 +1,37 @@
+generator client {
+    provider            = "prisma-client"
+    output              = "../src/generated/prisma"
+    importFileExtension = "js"
+}
+
+datasource db {
+    provider = "postgresql"
+}
+
+model Product {
+    id        Int        @id @default(autoincrement())
+    name      String
+    category  String
+    costPrice Float
+    salePrice Float
+    stock     Int        @default(0)
+    isService Boolean    @default(false)
+    saleItems SaleItem[]
+}
+
+model Sale {
+    id          Int        @id @default(autoincrement())
+    createdAt   DateTime   @default(now())
+    totalAmount Float
+    items       SaleItem[]
+}
+
+model SaleItem {
+    id        Int     @id @default(autoincrement())
+    saleId    Int
+    productId Int
+    quantity  Int
+    unitPrice Float
+    sale      Sale    @relation(fields: [saleId], references: [id])
+    product   Product @relation(fields: [productId], references: [id])
+}
