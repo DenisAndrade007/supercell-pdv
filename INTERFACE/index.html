@@ -105,9 +105,7 @@
                         </p>
                     </div>
                 </div>
-
                 <div class="pdv-clean">
-                    <!-- Produtos -->
                     <div class="pdv-products">
                         <div class="card">
                             <div class="search-box big"><input id="search"
@@ -117,8 +115,6 @@
                             <div class="product-list" id="product-list"></div>
                         </div>
                     </div>
-
-                    <!-- Carrinho + pagamento -->
                     <div class="pdv-cart-area">
                         <div class="card cart-clean">
                             <div class="cart-header">
@@ -130,8 +126,12 @@
                             </div>
                             <div class="cart-total"><span>Total</span><span class="value" id="cart-total">R$ 0,00</span>
                             </div>
-
                             <div class="pay-block">
+                                <div style="margin-bottom:1rem;">
+                                    <label>Cliente (opcional)</label>
+                                    <select id="sale-customer"
+                                        onchange="saleCustomerId = this.value ? Number(this.value) : null"></select>
+                                </div>
                                 <label>Forma de pagamento</label>
                                 <div class="payment-row" id="payment-methods">
                                     <button class="active" data-method="Dinheiro" onclick="setPayment(this)">💵
@@ -139,20 +139,17 @@
                                     <button data-method="PIX" onclick="setPayment(this)">📱 PIX</button>
                                     <button data-method="Cartão" onclick="setPayment(this)">💳 Cartão</button>
                                 </div>
-
                                 <div id="amount-paid-field" class="pay-row">
                                     <div><label>Valor recebido (R$)</label><input id="amount-paid" type="number"
                                             step="0.01" value="0" oninput="renderCart()"></div>
                                     <div><label>Desconto (R$)</label><input id="discount" type="number" step="0.01"
                                             value="0" oninput="renderCart()"></div>
                                 </div>
-
                                 <div class="change-box" id="change-box" style="display:none;">
                                     <div class="change-label">Troco a devolver</div>
                                     <div class="value" id="change-value">R$ 0,00</div>
                                 </div>
                             </div>
-
                             <button class="btn btn-success btn-lg finalize-btn" onclick="registerSale()">✅ Finalizar
                                 Venda</button>
                         </div>
@@ -402,6 +399,19 @@
             </div>
             <div id="account-error" class="login-error"></div>
             <button class="btn btn-danger" style="width:100%;margin-top:.5rem;" onclick="closeAccount()">Fechar</button>
+        </div>
+    </div>
+
+    <!-- MODAL HISTÓRICO CLIENTE (legado, mantido por segurança) -->
+    <div id="customer-modal" class="modal-overlay hidden">
+        <div class="modal-card" style="max-width:640px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+                <h2 id="cm-name" style="font-size:1.3rem;"></h2>
+                <button class="btn btn-sm btn-danger" onclick="closeCustomerModal()">Fechar</button>
+            </div>
+            <div id="cm-info" style="color:var(--muted);font-size:.85rem;margin-bottom:1rem;"></div>
+            <h3 style="font-size:1rem;margin-bottom:.75rem;">Histórico de OS</h3>
+            <div id="cm-orders" style="max-height:50vh;overflow-y:auto;"></div>
         </div>
     </div>
 

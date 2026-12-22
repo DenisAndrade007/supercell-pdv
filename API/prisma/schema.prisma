@@ -38,6 +38,8 @@ model Sale {
     paymentMethod String?
     amountPaid    Float      @default(0)
     change        Float      @default(0)
+    customerId    Int?
+    customer      Customer?  @relation(fields: [customerId], references: [id])
     items         SaleItem[]
 }
 
@@ -59,6 +61,7 @@ model Customer {
     address       String?
     createdAt     DateTime       @default(now())
     serviceOrders ServiceOrder[]
+    sales         Sale[]
 }
 
 model ServiceOrder {

@@ -1,6 +1,6 @@
 const API = '';
 const money = n => 'R$ ' + Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-let products = [], cart = [], paymentMethod = 'Dinheiro', activeCategory = 'Todos', currentType = 'product', allCustomers = [];
+let products = [], cart = [], paymentMethod = 'Dinheiro', activeCategory = 'Todos', currentType = 'product', allCustomers = [], saleCustomerId = null;
 
 if (!localStorage.getItem('token')) window.location.href = '/login';
 
@@ -48,7 +48,7 @@ function showTab(id, btn) {
   document.getElementById(id).classList.add('active');
   if (btn) btn.classList.add('active');
   if (id === 'dashboard') loadDashboard();
-  if (id === 'pdv') { loadProducts(); setTimeout(() => document.getElementById('search')?.focus(), 100); }
+  if (id === 'pdv') { loadProducts(); loadCustomersForSale(); setTimeout(() => document.getElementById('search')?.focus(), 100); }
   if (id === 'cadastro') loadProducts();
   if (id === 'sales') loadSales();
   if (id === 'customers') loadCustomers();
@@ -59,6 +59,17 @@ function showTab(id, btn) {
 function goTo(id) {
   const btn = document.querySelector(`.side-item[onclick*="showTab('${id}'"]`);
   showTab(id, btn);
+}
+
+function setType(type) {
+  currentType = type;
+  document.getElementById('type-product').classList.toggle('active', type === 'product');
+  document.getElementById('type-service').classList.toggle('active', type === 'service');
+  document.getElementById('c-category-field').classList.toggle('hidden', type === 'service');
+  document.getElementById('c-stock-field').classList.toggle('hidden', type === 'service');
+  document.getElementById('c-cost-label').textContent = type === 'service' ? 'Custo (peças, R$)' : 'Custo (R$)';
+  document.getElementById('c-sale-label').textContent = type === 'service' ? 'Preço cobrado (R$)' : 'Venda (R$)';
+  document.getElementById('c-submit').textContent = type === 'service' ? 'Cadastrar Serviço' : 'Cadastrar Produto';
 }
 
 async function loadDashboard() {
@@ -153,12 +164,14 @@ async function registerSale() {
   const amountPaid = Number(document.getElementById('amount-paid').value) || 0;
   const res = await apiFetch(`${API}/api/sales`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ items: cart.map(i => ({ productId: i.productId, quantity: i.quantity })), paymentMethod, discount, amountPaid })
+    body: JSON.stringify({ items: cart.map(i => ({ productId: i.productId, quantity: i.quantity })), paymentMethod, discount, amountPaid, customerId: saleCustomerId })
   });
   const data = await res.json();
   if (!res.ok) return alert(data.error || 'Erro ao registrar venda');
   alert(`✅ Venda #${data.id} registrada!\nTotal: ${money(data.totalAmount)}${data.change > 0 ? '\nTroco: ' + money(data.change) : ''}`);
-  clearCart(); loadProducts();
+  clearCart(); saleCustomerId = null; localStorage.removeItem('pendingSaleCustomer');
+  const sel = document.getElementById('sale-customer'); if (sel) sel.value = '';
+  loadProducts();
 }
 async function createItem() {
   const name = document.getElementById('c-name').value.trim(); if (!name) return alert('Informe o nome');
@@ -196,8 +209,11 @@ async function cancelSale(id) {
 async function loadCustomers() {
   const res = await apiFetch(`${API}/api/customers`); const customers = await res.json();
   document.getElementById('customers-table').innerHTML = customers.map(c => `
-    <tr><td>${c.name}</td><td>${c.cpf || '—'}</td><td>${c.phone || '—'}</td><td>${c.address || '—'}</td>
-    <td><button class="btn btn-danger btn-sm" onclick="deleteCustomer(${c.id})">Excluir</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Nenhum cliente</td></tr>';
+    <tr>
+      <td><a href="/cliente.html?id=${c.id}" style="color:var(--primary);font-weight:600;">${c.name}</a></td>
+      <td>${c.cpf || '—'}</td><td>${c.phone || '—'}</td><td>${c.address || '—'}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteCustomer(${c.id})">Excluir</button></td>
+    </tr>`).join('') || '<tr><td colspan="5" class="empty">Nenhum cliente</td></tr>';
 }
 async function createCustomer() {
   const body = { name: document.getElementById('cust-name').value.trim(), cpf: document.getElementById('cust-cpf').value.trim() || null, phone: document.getElementById('cust-phone').value.trim() || null, address: document.getElementById('cust-address').value.trim() || null };
@@ -214,9 +230,23 @@ async function deleteCustomer(id) {
   loadCustomers();
 }
 
+async function loadCustomersForSale() {
+  const res = await apiFetch(`${API}/api/customers`); const customers = await res.json();
+  const sel = document.getElementById('sale-customer');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">Sem cliente</option>' + customers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  const pending = localStorage.getItem('pendingSaleCustomer');
+  if (pending) { sel.value = pending; saleCustomerId = Number(pending); }
+}
+
 async function loadAllCustomers() {
   const res = await apiFetch(`${API}/api/customers`); allCustomers = await res.json();
   filterCustomersForSelect(); renderSearchSuggestions();
+  const pendingOS = localStorage.getItem('pendingOSCustomer');
+  if (pendingOS) {
+    const c = allCustomers.find(x => x.id === Number(pendingOS));
+    if (c) { document.getElementById('os-customer').value = c.id; document.getElementById('os-customer-search').value = c.name; }
+  }
 }
 function filterCustomersForSelect() {
   const q = (document.getElementById('os-customer-search').value || '').toLowerCase();
@@ -252,6 +282,7 @@ async function createServiceOrder() {
   if (!res.ok) return alert('Erro ao abrir OS');
   ['os-device', 'os-issue'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('os-customer-search').value = ''; document.getElementById('os-customer').value = '';
+  localStorage.removeItem('pendingOSCustomer');
   loadServiceOrders();
 }
 async function deleteServiceOrder(id) { if (!confirm('Excluir esta OS?')) return; await apiFetch(`${API}/api/service-orders/${id}`, { method: 'DELETE' }); loadServiceOrders(); }
@@ -336,4 +367,5 @@ async function loadReport() {
   document.getElementById('r-count').textContent = d.salesCount;
 }
 
-showTab('dashboard');
+const urlTab = new URLSearchParams(window.location.search).get('tab');
+showTab(urlTab || 'dashboard');

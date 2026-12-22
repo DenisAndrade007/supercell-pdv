@@ -5,14 +5,14 @@ const router = Router();
 
 router.get('/', async (req, res) => {
     const sales = await prisma.sale.findMany({
-        include: { items: { include: { product: true } } },
+        include: { items: { include: { product: true } }, customer: true },
         orderBy: { createdAt: 'desc' },
     });
     res.json(sales);
 });
 
 router.post('/', async (req, res) => {
-    const { items, paymentMethod, discount = 0, amountPaid = 0 } = req.body;
+    const { items, paymentMethod, discount = 0, amountPaid = 0, customerId } = req.body;
 
     if (!Array.isArray(items) || items.length === 0) {
         return res.status(400).json({ error: 'items é obrigatório' });
@@ -49,9 +49,10 @@ router.post('/', async (req, res) => {
                     paymentMethod,
                     amountPaid,
                     change,
+                    customerId: customerId ? Number(customerId) : null,
                     items: { create: saleItems },
                 },
-                include: { items: { include: { product: true } } },
+                include: { items: { include: { product: true } }, customer: true },
             });
         });
 

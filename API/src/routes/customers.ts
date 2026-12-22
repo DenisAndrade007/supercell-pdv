@@ -1,4 +1,3 @@
-
 import { Router } from 'express';
 import { prisma } from '../lib/prisma.js';
 
@@ -17,7 +16,16 @@ router.get('/:id', async (req, res) => {
     const id = Number(req.params.id);
     const customer = await prisma.customer.findUnique({
         where: { id },
-        include: { serviceOrders: true },
+        include: {
+            serviceOrders: {
+                include: { items: { include: { product: true } } },
+                orderBy: { createdAt: 'desc' },
+            },
+            sales: {
+                include: { items: { include: { product: true } } },
+                orderBy: { createdAt: 'desc' },
+            },
+        },
     });
     if (!customer) return res.status(404).json({ error: 'Cliente não encontrado' });
     res.json(customer);

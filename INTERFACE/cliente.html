@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SuperCell — Histórico do Cliente</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <div class="app">
+        <aside class="sidebar">
+            <div class="sidebar-logo">Super<span>Cell</span></div>
+            <div class="sidebar-store">Gestão da Loja</div>
+            <nav class="sidebar-nav">
+                <button class="side-item" onclick="window.location.href='/'">📊 Dashboard</button>
+                <button class="side-item" onclick="window.location.href='/'">🛒 Nova Venda</button>
+                <button class="side-item" onclick="window.location.href='/'">🔧 Ordens de Serviço</button>
+                <button class="side-item" onclick="window.location.href='/'">🧾 Vendas</button>
+                <button class="side-item" onclick="window.location.href='/'">📦 Estoque</button>
+                <button class="side-item active">👥 Clientes</button>
+                <button class="side-item" onclick="window.location.href='/'">💰 Caixa</button>
+                <button class="side-item" onclick="window.location.href='/'">📈 Relatórios</button>
+            </nav>
+            <div class="sidebar-footer">
+                <span id="user-name"></span>
+                <div style="display:flex;gap:.5rem;margin-top:.75rem;">
+                    <button class="btn btn-sm btn-primary" onclick="window.location.href='/'">Voltar ao Sistema</button>
+                </div>
+            </div>
+        </aside>
+
+        <main class="content">
+            <div class="page-head">
+                <div>
+                    <h2 id="c-name">Carregando...</h2>
+                    <p class="page-sub" id="c-info"></p>
+                </div>
+                <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+                    <button class="btn btn-primary" onclick="newSaleForCustomer()">🛒 Nova Venda</button>
+                    <button class="btn btn-warning" onclick="newOSForCustomer()">🔧 Nova OS</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">Ordens de Serviço</h3>
+                <div id="c-os"></div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">Compras / Vendas</h3>
+                <div id="c-sales"></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="cliente.js"></script>
+</body>
+
+</html>
