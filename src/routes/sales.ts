@@ -12,53 +12,43 @@ router.get('/', async (req, res) => {
 });
 
 router.post('/', async (req, res) => {
-    const { items } = req.body;
+    const { items, paymentMethod, discount = 0, amountPaid = 0 } = req.body;
 
     if (!Array.isArray(items) || items.length === 0) {
-        return res.status(400).json({ error: 'items é obrigatório e deve ser um array não vazio' });
+        return res.status(400).json({ error: 'items é obrigatório' });
     }
 
     try {
         const sale = await prisma.$transaction(async (tx) => {
-            let totalAmount = 0;
+            let subtotal = 0;
             const saleItems = [];
 
             for (const item of items) {
-                const product = await tx.product.findUnique({
-                    where: { id: item.productId },
-                });
-
-                if (!product) {
-                    throw new Error(`Produto ${item.productId} não encontrado`);
-                }
+                const product = await tx.product.findUnique({ where: { id: item.productId } });
+                if (!product) throw new Error(`Produto ${item.productId} não encontrado`);
 
                 if (!product.isService) {
                     const result = await tx.product.updateMany({
-                        where: {
-                            id: product.id,
-                            stock: { gte: item.quantity },
-                        },
-                        data: {
-                            stock: { decrement: item.quantity },
-                        },
+                        where: { id: product.id, stock: { gte: item.quantity } },
+                        data: { stock: { decrement: item.quantity } },
                     });
-
-                    if (result.count === 0) {
-                        throw new Error(`Estoque insuficiente para ${product.name}`);
-                    }
+                    if (result.count === 0) throw new Error(`Estoque insuficiente para ${product.name}`);
                 }
 
-                totalAmount += product.salePrice * item.quantity;
-                saleItems.push({
-                    productId: product.id,
-                    quantity: item.quantity,
-                    unitPrice: product.salePrice,
-                });
+                subtotal += product.salePrice * item.quantity;
+                saleItems.push({ productId: product.id, quantity: item.quantity, unitPrice: product.salePrice });
             }
+
+            const totalAmount = Math.max(0, subtotal - discount);
+            const change = Math.max(0, amountPaid - totalAmount);
 
             return tx.sale.create({
                 data: {
                     totalAmount,
+                    discount,
+                    paymentMethod,
+                    amountPaid,
+                    change,
                     items: { create: saleItems },
                 },
                 include: { items: { include: { product: true } } },
@@ -66,6 +56,32 @@ router.post('/', async (req, res) => {
         });
 
         res.status(201).json(sale);
+    } catch (error) {
+        res.status(400).json({ error: (error as Error).message });
+    }
+});
+
+router.delete('/:id', async (req, res) => {
+    const id = Number(req.params.id);
+    try {
+        await prisma.$transaction(async (tx) => {
+            const sale = await tx.sale.findUnique({ where: { id }, include: { items: true } });
+            if (!sale) throw new Error('Venda não encontrada');
+
+            for (const item of sale.items) {
+                const product = await tx.product.findUnique({ where: { id: item.productId } });
+                if (product && !product.isService) {
+                    await tx.product.update({
+                        where: { id: product.id },
+                        data: { stock: { increment: item.quantity } },
+                    });
+                }
+            }
+
+            await tx.saleItem.deleteMany({ where: { saleId: id } });
+            await tx.sale.delete({ where: { id } });
+        });
+        res.status(204).send();
     } catch (error) {
         res.status(400).json({ error: (error as Error).message });
     }

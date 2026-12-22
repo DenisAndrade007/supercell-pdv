@@ -6,6 +6,9 @@ import productsRouter from './routes/products.js';
 import salesRouter from './routes/sales.js';
 import reportsRouter from './routes/reports.js';
 import authRouter from './routes/auth.js';
+import customersRouter from './routes/customers.js';
+import serviceOrdersRouter from './routes/service-orders.js';
+import cashRouter from './routes/cash.js';
 import { authenticate } from './middleware/auth.js';
 
 dotenv.config();
@@ -31,6 +34,9 @@ app.use('/api/auth', authRouter);
 app.use('/api/products', authenticate, productsRouter);
 app.use('/api/sales', authenticate, salesRouter);
 app.use('/api/reports', authenticate, reportsRouter);
+app.use('/api/customers', authenticate, customersRouter);
+app.use('/api/service-orders', authenticate, serviceOrdersRouter);
+app.use('/api/cash', authenticate, cashRouter);
 
 app.listen(PORT, () => {
     console.log(`Servidor rodando na porta ${PORT}`);

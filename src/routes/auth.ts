@@ -120,3 +120,6 @@ router.post('/recover', recoverLimiter, async (req, res) => {
 });
 
 export default router;
+
+// rota para listar todos os usuários
+

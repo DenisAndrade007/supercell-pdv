@@ -13,19 +13,21 @@ model User {
     username         String   @unique
     passwordHash     String
     role             String   @default("admin")
+    tokenVersion     Int      @default(0)
     recoveryCodeHash String?
     createdAt        DateTime @default(now())
 }
 
 model Product {
-    id        Int        @id @default(autoincrement())
-    name      String
-    category  String
-    costPrice Float
-    salePrice Float
-    stock     Int        @default(0)
-    isService Boolean    @default(false)
-    saleItems SaleItem[]
+    id                Int                @id @default(autoincrement())
+    name              String
+    category          String
+    costPrice         Float
+    salePrice         Float
+    stock             Int                @default(0)
+    isService         Boolean            @default(false)
+    saleItems         SaleItem[]
+    serviceOrderItems ServiceOrderItem[]
 }
 
 model Sale {
@@ -47,4 +49,60 @@ model SaleItem {
     unitPrice Float
     sale      Sale    @relation(fields: [saleId], references: [id])
     product   Product @relation(fields: [productId], references: [id])
+}
+
+model Customer {
+    id            Int            @id @default(autoincrement())
+    name          String
+    cpf           String?
+    phone         String?
+    address       String?
+    createdAt     DateTime       @default(now())
+    serviceOrders ServiceOrder[]
+}
+
+model ServiceOrder {
+    id            Int                @id @default(autoincrement())
+    orderNumber   Int                @unique @default(autoincrement())
+    customerId    Int
+    deviceModel   String
+    deviceImei    String?
+    reportedIssue String
+    diagnosis     String?
+    status        String             @default("ABERTA")
+    totalAmount   Float              @default(0)
+    createdAt     DateTime           @default(now())
+    updatedAt     DateTime           @updatedAt
+    customer      Customer           @relation(fields: [customerId], references: [id])
+    items         ServiceOrderItem[]
+}
+
+model ServiceOrderItem {
+    id             Int          @id @default(autoincrement())
+    serviceOrderId Int
+    productId      Int
+    quantity       Int          @default(1)
+    unitPrice      Float
+    serviceOrder   ServiceOrder @relation(fields: [serviceOrderId], references: [id])
+    product        Product      @relation(fields: [productId], references: [id])
+}
+
+model CashSession {
+    id            Int            @id @default(autoincrement())
+    openedAt      DateTime       @default(now())
+    closedAt      DateTime?
+    openingAmount Float          @default(0)
+    closingAmount Float?
+    status        String         @default("ABERTA")
+    movements     CashMovement[]
+}
+
+model CashMovement {
+    id            Int         @id @default(autoincrement())
+    cashSessionId Int
+    type          String
+    amount        Float
+    description   String?
+    createdAt     DateTime    @default(now())
+    cashSession   CashSession @relation(fields: [cashSessionId], references: [id])
 }

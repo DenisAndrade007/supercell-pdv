@@ -9,8 +9,14 @@ router.get('/sales', async (req, res) => {
     const where: any = {};
     if (start || end) {
         where.createdAt = {};
-        if (start) where.createdAt.gte = new Date(start as string);
-        if (end) where.createdAt.lte = new Date(end as string);
+        if (start) {
+            const s = new Date(`${start}T00:00:00.000Z`);
+            where.createdAt.gte = s;
+        }
+        if (end) {
+            const e = new Date(`${end}T23:59:59.999Z`);
+            where.createdAt.lte = e;
+        }
     }
 
     const sales = await prisma.sale.findMany({
