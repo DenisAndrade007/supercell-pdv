@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SuperCell — Sistema de Gestão</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <div class="app">
+        <aside class="sidebar">
+            <div class="sidebar-logo">Super<span>Cell</span></div>
+            <div class="sidebar-store">Gestão da Loja</div>
+            <nav class="sidebar-nav">
+                <button class="side-item active" onclick="showTab('dashboard',this)"><span class="ico">📊</span>
+                    Dashboard</button>
+                <button class="side-item" onclick="showTab('pdv',this)"><span class="ico">🛒</span> Nova Venda</button>
+                <button class="side-item" onclick="showTab('serviceOrders',this)"><span class="ico">🔧</span> Ordens de
+                    Serviço</button>
+                <button class="side-item" onclick="showTab('sales',this)"><span class="ico">🧾</span> Vendas</button>
+                <button class="side-item" onclick="showTab('cadastro',this)"><span class="ico">📦</span>
+                    Estoque</button>
+                <button class="side-item" onclick="showTab('customers',this)"><span class="ico">👥</span>
+                    Clientes</button>
+                <button class="side-item" onclick="showTab('cash',this)"><span class="ico">💰</span> Caixa</button>
+                <button class="side-item" onclick="showTab('reports',this)"><span class="ico">📈</span>
+                    Relatórios</button>
+            </nav>
+            <div class="sidebar-footer">
+                <span id="user-name"></span>
+                <div style="display:flex;gap:.5rem;margin-top:.75rem;">
+                    <button class="btn btn-sm btn-primary" onclick="openAccount()">Conta</button>
+                    <button class="btn btn-sm btn-danger" onclick="logout()">Sair</button>
+                </div>
+            </div>
+        </aside>
+
+        <main class="content">
+            <!-- DASHBOARD -->
+            <section id="dashboard" class="tab active">
+                <div class="page-head">
+                    <div>
+                        <h2>Dashboard</h2>
+                        <p class="page-sub">Sua loja em um olhar.</p>
+                    </div>
+                </div>
+                <div class="dash-cards">
+                    <div class="dash-card blue">
+                        <div class="dash-card-top"><span>Vendas de hoje</span><span class="dash-ico">🛒</span></div>
+                        <div class="dash-card-value" id="d-vendas-hoje">R$ 0,00</div>
+                        <div class="dash-card-sub" id="d-vendas-qtd">0 venda(s)</div>
+                    </div>
+                    <div class="dash-card orange">
+                        <div class="dash-card-top"><span>OS em aberto</span><span class="dash-ico">🔧</span></div>
+                        <div class="dash-card-value" id="d-os-abertas">0</div>
+                        <div class="dash-card-sub">aguardando serviço</div>
+                    </div>
+                    <div class="dash-card purple">
+                        <div class="dash-card-top"><span>Clientes</span><span class="dash-ico">👥</span></div>
+                        <div class="dash-card-value" id="d-clientes">0</div>
+                        <div class="dash-card-sub">cadastrados</div>
+                    </div>
+                    <div class="dash-card teal">
+                        <div class="dash-card-top"><span>Estoque baixo</span><span class="dash-ico">📦</span></div>
+                        <div class="dash-card-value" id="d-estoque-baixo">0</div>
+                        <div class="dash-card-sub">produtos com ≤ 3 un.</div>
+                    </div>
+                </div>
+                <h3 class="section-title">Atalhos rápidos</h3>
+                <div class="quick-actions">
+                    <button class="quick-btn blue" onclick="goTo('pdv')">🛒 Nova Venda</button>
+                    <button class="quick-btn orange" onclick="goTo('serviceOrders')">🔧 Nova OS</button>
+                    <button class="quick-btn purple" onclick="goTo('customers')">👥 Novo Cliente</button>
+                    <button class="quick-btn teal" onclick="goTo('cash')">💰 Caixa</button>
+                </div>
+                <h3 class="section-title">Resumo financeiro de hoje</h3>
+                <div class="finance">
+                    <div class="finance-item">
+                        <div class="finance-label">Receitas</div>
+                        <div class="finance-value success" id="d-receitas">R$ 0,00</div>
+                        <div class="finance-sub">vendas + OS entregues</div>
+                    </div>
+                    <div class="finance-item">
+                        <div class="finance-label">Custo</div>
+                        <div class="finance-value warning" id="d-custo">R$ 0,00</div>
+                        <div class="finance-sub">custo dos produtos vendidos</div>
+                    </div>
+                    <div class="finance-item">
+                        <div class="finance-label">Lucro bruto</div>
+                        <div class="finance-value primary" id="d-lucro">R$ 0,00</div>
+                        <div class="finance-sub">receitas - custo</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PDV -->
+            <section id="pdv" class="tab">
+                <div class="page-head">
+                    <div>
+                        <h2>Nova Venda</h2>
+                        <p class="page-sub">Busque o produto ou serviço, adicione ao carrinho e finalize o pagamento.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="pdv-clean">
+                    <!-- Produtos -->
+                    <div class="pdv-products">
+                        <div class="card">
+                            <div class="search-box big"><input id="search"
+                                    placeholder="Digite o nome do produto ou serviço..."
+                                    oninput="renderProductsForSale()" autocomplete="off"></div>
+                            <div class="category-tabs" id="pdv-categories"></div>
+                            <div class="product-list" id="product-list"></div>
+                        </div>
+                    </div>
+
+                    <!-- Carrinho + pagamento -->
+                    <div class="pdv-cart-area">
+                        <div class="card cart-clean">
+                            <div class="cart-header">
+                                <h2>Carrinho</h2>
+                                <button class="btn btn-danger btn-sm" onclick="clearCart()">Limpar</button>
+                            </div>
+                            <div id="cart-items">
+                                <div class="empty">Nenhum item adicionado</div>
+                            </div>
+                            <div class="cart-total"><span>Total</span><span class="value" id="cart-total">R$ 0,00</span>
+                            </div>
+
+                            <div class="pay-block">
+                                <label>Forma de pagamento</label>
+                                <div class="payment-row" id="payment-methods">
+                                    <button class="active" data-method="Dinheiro" onclick="setPayment(this)">💵
+                                        Dinheiro</button>
+                                    <button data-method="PIX" onclick="setPayment(this)">📱 PIX</button>
+                                    <button data-method="Cartão" onclick="setPayment(this)">💳 Cartão</button>
+                                </div>
+
+                                <div id="amount-paid-field" class="pay-row">
+                                    <div><label>Valor recebido (R$)</label><input id="amount-paid" type="number"
+                                            step="0.01" value="0" oninput="renderCart()"></div>
+                                    <div><label>Desconto (R$)</label><input id="discount" type="number" step="0.01"
+                                            value="0" oninput="renderCart()"></div>
+                                </div>
+
+                                <div class="change-box" id="change-box" style="display:none;">
+                                    <div class="change-label">Troco a devolver</div>
+                                    <div class="value" id="change-value">R$ 0,00</div>
+                                </div>
+                            </div>
+
+                            <button class="btn btn-success btn-lg finalize-btn" onclick="registerSale()">✅ Finalizar
+                                Venda</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CADASTRO -->
+            <section id="cadastro" class="tab">
+                <div class="page-head">
+                    <h2>Estoque — Produtos e Serviços</h2>
+                </div>
+                <div class="card">
+                    <div class="type-toggle">
+                        <button id="type-product" class="active" onclick="setType('product')">📦 Produto</button>
+                        <button id="type-service" onclick="setType('service')">🔧 Serviço</button>
+                    </div>
+                    <div class="grid">
+                        <div style="grid-column:span 2;"><label>Nome</label><input id="c-name"
+                                placeholder="Ex: Capa iPhone 13" /></div>
+                        <div id="c-category-field">
+                            <label>Categoria</label>
+                            <input id="c-category" list="category-list" placeholder="Escolha ou digite" />
+                            <datalist id="category-list">
+                                <option>Celular Novo</option>
+                                <option>Celular Usado</option>
+                                <option>Capa</option>
+                                <option>Película</option>
+                                <option>Cabo</option>
+                                <option>Tomada</option>
+                                <option>Acessório</option>
+                                <option>Outro</option>
+                            </datalist>
+                        </div>
+                        <div><label id="c-cost-label">Custo (R$)</label><input id="c-cost" type="number" step="0.01" />
+                        </div>
+                        <div><label id="c-sale-label">Venda (R$)</label><input id="c-sale" type="number" step="0.01" />
+                        </div>
+                        <div id="c-stock-field"><label>Estoque</label><input id="c-stock" type="number" /></div>
+                    </div>
+                    <button class="btn btn-primary" onclick="createItem()" id="c-submit">Cadastrar</button>
+                </div>
+                <div class="card">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th>Categoria</th>
+                                <th>Custo</th>
+                                <th>Venda</th>
+                                <th>Estoque</th>
+                                <th>Tipo</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="items-table"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- VENDAS -->
+            <section id="sales" class="tab">
+                <div class="page-head">
+                    <h2>Vendas Realizadas</h2>
+                </div>
+                <div class="card">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Data</th>
+                                <th>Itens</th>
+                                <th>Pagamento</th>
+                                <th>Total</th>
+                                <th>Troco</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="sales-table"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- CLIENTES -->
+            <section id="customers" class="tab">
+                <div class="page-head">
+                    <h2>Clientes</h2>
+                </div>
+                <div class="card">
+                    <div class="grid">
+                        <div><label>Nome</label><input id="cust-name" /></div>
+                        <div><label>CPF</label><input id="cust-cpf" /></div>
+                        <div><label>Telefone</label><input id="cust-phone" /></div>
+                        <div><label>Endereço</label><input id="cust-address" /></div>
+                    </div>
+                    <button class="btn btn-primary" onclick="createCustomer()">Cadastrar Cliente</button>
+                </div>
+                <div class="card">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th>CPF</th>
+                                <th>Telefone</th>
+                                <th>Endereço</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="customers-table"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- OS -->
+            <section id="serviceOrders" class="tab">
+                <div class="page-head">
+                    <h2>Ordens de Serviço</h2>
+                </div>
+                <div class="card">
+                    <h3 style="font-size:1rem;margin-bottom:1rem;">Abrir OS</h3>
+                    <div class="grid">
+                        <div style="grid-column:span 2;position:relative;">
+                            <label>Cliente</label>
+                            <input id="os-customer-search" placeholder="Digite o nome do cliente..."
+                                oninput="filterCustomersForSelect()" autocomplete="off" />
+                            <div id="os-customer-suggestions" class="suggestions"></div>
+                            <input type="hidden" id="os-customer" />
+                        </div>
+                        <div><label>Modelo do aparelho</label><input id="os-device" placeholder="Ex: iPhone 13" /></div>
+                        <div style="grid-column:span 2;"><label>Defeito relatado</label><input id="os-issue"
+                                placeholder="Ex: Tela quebrada" /></div>
+                    </div>
+                    <button class="btn btn-primary" onclick="createServiceOrder()">Abrir OS</button>
+                </div>
+                <div class="card">
+                    <h3 style="font-size:1rem;margin-bottom:1rem;">Consultar OS</h3>
+                    <div class="grid">
+                        <div style="grid-column:span 2;position:relative;">
+                            <label>Buscar cliente</label>
+                            <input id="os-search" placeholder="Digite o nome do cliente (ex: Abreu)..."
+                                oninput="renderSearchSuggestions()" autocomplete="off" />
+                            <div id="os-search-suggestions" class="suggestions"></div>
+                        </div>
+                        <div style="display:flex;align-items:end;"><button class="btn btn-primary"
+                                onclick="loadServiceOrders()">Consultar</button></div>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Cliente</th>
+                                <th>Aparelho</th>
+                                <th>Defeito</th>
+                                <th>Status</th>
+                                <th>Total</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="os-table"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- CAIXA -->
+            <section id="cash" class="tab">
+                <div class="page-head">
+                    <div>
+                        <h2>Caixa</h2>
+                        <p class="page-sub">Controle do dinheiro em espécie do dia.</p>
+                    </div>
+                </div>
+                <div id="cash-status" class="cash-panel-box"></div>
+                <div id="cash-actions"></div>
+                <div class="card">
+                    <h3 class="card-title">Histórico de caixas</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Abertura</th>
+                                <th>Fechamento</th>
+                                <th>Valor inicial</th>
+                                <th>Valor final</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cash-history"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- RELATÓRIOS -->
+            <section id="reports" class="tab">
+                <div class="page-head">
+                    <h2>Relatórios</h2>
+                    <p class="page-sub">Resumo de vendas, custos e lucro por período.</p>
+                </div>
+                <div class="card filter-card">
+                    <div class="grid">
+                        <div><label>De</label><input id="r-start" type="date"></div>
+                        <div><label>Até</label><input id="r-end" type="date"></div>
+                    </div>
+                    <button class="btn btn-primary" onclick="loadReport()">Consultar</button>
+                </div>
+                <div class="report-cards">
+                    <div class="report-card blue">
+                        <div class="report-card-label">Vendas</div>
+                        <div class="report-card-value" id="r-total">R$ 0,00</div>
+                        <div class="report-card-sub">total faturado no período</div>
+                    </div>
+                    <div class="report-card orange">
+                        <div class="report-card-label">Custo</div>
+                        <div class="report-card-value" id="r-cost">R$ 0,00</div>
+                        <div class="report-card-sub">custo dos itens vendidos</div>
+                    </div>
+                    <div class="report-card green">
+                        <div class="report-card-label">Lucro</div>
+                        <div class="report-card-value" id="r-profit">R$ 0,00</div>
+                        <div class="report-card-sub">vendas - custo</div>
+                    </div>
+                    <div class="report-card purple">
+                        <div class="report-card-label">Qtd. de vendas</div>
+                        <div class="report-card-value" id="r-count">0</div>
+                        <div class="report-card-sub">vendas realizadas</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL CONTA -->
+    <div id="account-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <h2 style="font-size:1.2rem;margin-bottom:1rem;">Minha Conta</h2>
+            <div class="modal-section">
+                <h3 style="font-size:.95rem;margin-bottom:.75rem;">Alterar senha</h3>
+                <label>Senha atual</label><input id="pw-current" type="password" />
+                <label style="margin-top:.5rem;">Nova senha</label><input id="pw-new" type="password" />
+                <button class="btn btn-primary" style="margin-top:.75rem;" onclick="changePassword()">Alterar</button>
+            </div>
+            <hr class="modal-sep" />
+            <div class="modal-section">
+                <h3 style="font-size:.95rem;margin-bottom:.75rem;">Alterar usuário</h3>
+                <label>Senha atual</label><input id="un-current" type="password" />
+                <label style="margin-top:.5rem;">Novo usuário</label><input id="un-new" />
+                <button class="btn btn-primary" style="margin-top:.75rem;" onclick="changeUsername()">Alterar</button>
+            </div>
+            <div id="account-error" class="login-error"></div>
+            <button class="btn btn-danger" style="width:100%;margin-top:.5rem;" onclick="closeAccount()">Fechar</button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>

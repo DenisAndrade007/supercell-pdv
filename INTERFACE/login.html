@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SuperCell — Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body class="login-page">
+    <div class="login-card">
+        <div class="login-logo">Super<span>Cell</span></div>
+        <div class="login-sub">Controle de Estoque e Vendas</div>
+
+        <form id="login-form">
+            <label>Usuário</label>
+            <input id="login-username" placeholder="admin" autocomplete="username" required />
+            <label style="margin-top:1rem;">Senha</label>
+            <input id="login-password" type="password" placeholder="••••••••" autocomplete="current-password"
+                required />
+            <div id="login-error" class="login-error"></div>
+            <button type="submit" id="login-btn" class="btn btn-primary btn-lg"
+                style="margin-top:1.25rem;">Entrar</button>
+        </form>
+
+        <button class="btn btn-sm" style="width:100%;margin-top:.75rem;background:transparent;color:var(--muted);"
+            onclick="showRecover()">Esqueci a senha</button>
+
+        <form id="recover-form" class="hidden" style="margin-top:1rem;">
+            <label>Código de recuperação</label>
+            <input id="rec-code" placeholder="SC-REC-XXXXXXXX" />
+            <label style="margin-top:.75rem;">Novo usuário</label>
+            <input id="rec-username" placeholder="Novo usuário" />
+            <label style="margin-top:.75rem;">Nova senha</label>
+            <input id="rec-password" type="password" placeholder="Mínimo 6 caracteres" />
+            <div id="recover-error" class="login-error"></div>
+            <button type="submit" id="recover-btn" class="btn btn-primary btn-lg"
+                style="margin-top:1rem;">Recuperar</button>
+            <button type="button" class="btn btn-sm"
+                style="width:100%;margin-top:.5rem;background:transparent;color:var(--muted);"
+                onclick="hideRecover()">Voltar</button>
+        </form>
+    </div>
+
+    <script>
+        const loginForm = document.getElementById('login-form');
+        const recoverForm = document.getElementById('recover-form');
+        const loginError = document.getElementById('login-error');
+        const recoverError = document.getElementById('recover-error');
+        const loginBtn = document.getElementById('login-btn');
+        const recoverBtn = document.getElementById('recover-btn');
+
+        function showRecover() {
+            loginForm.classList.add('hidden');
+            document.querySelector('button[onclick="showRecover()"]').classList.add('hidden');
+            recoverForm.classList.remove('hidden');
+        }
+        function hideRecover() {
+            recoverForm.classList.add('hidden');
+            loginForm.classList.remove('hidden');
+            document.querySelector('button[onclick="showRecover()"]').classList.remove('hidden');
+            recoverError.textContent = '';
+        }
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            loginError.textContent = '';
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'Entrando...';
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password }),
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    loginError.textContent = data.error || 'Usuário ou senha inválidos';
+                    loginBtn.disabled = false;
+                    loginBtn.textContent = 'Entrar';
+                    return;
+                }
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('user', JSON.stringify(data.user));
+                window.location.href = '/';
+            } catch {
+                loginError.textContent = 'Erro de conexão. Tente novamente.';
+                loginBtn.disabled = false;
+                loginBtn.textContent = 'Entrar';
+            }
+        });
+
+        recoverForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            recoverError.textContent = '';
+            const recoveryCode = document.getElementById('rec-code').value.trim();
+            const newUsername = document.getElementById('rec-username').value.trim();
+            const newPassword = document.getElementById('rec-password').value;
+            recoverBtn.disabled = true;
+            recoverBtn.textContent = 'Recuperando...';
+            try {
+                const res = await fetch('/api/auth/recover', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ recoveryCode, newUsername, newPassword }),
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    recoverError.textContent = data.error || 'Erro na recuperação';
+                    recoverBtn.disabled = false;
+                    recoverBtn.textContent = 'Recuperar';
+                    return;
+                }
+                alert(`Recuperação concluída!\n\nNovo usuário: ${data.username}\n\nNOVO CÓDIGO DE RECUPERAÇÃO: ${data.newRecoveryCode}\n\nGuarde este código impresso!`);
+                hideRecover();
+                document.getElementById('login-username').value = data.username;
+                document.getElementById('login-password').value = '';
+                recoverBtn.disabled = false;
+                recoverBtn.textContent = 'Recuperar';
+            } catch {
+                recoverError.textContent = 'Erro de conexão. Tente novamente.';
+                recoverBtn.disabled = false;
+                recoverBtn.textContent = 'Recuperar';
+            }
+        });
+    </script>
+</body>
+
+</html>
