@@ -1,6 +1,7 @@
 const API = '';
 const money = n => 'R$ ' + Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 let products = [], cart = [], paymentMethod = 'Dinheiro', activeCategory = 'Todos', currentType = 'product', allCustomers = [], saleCustomerId = null;
+let supplierList = [], productList = [];
 
 if (!localStorage.getItem('token')) window.location.href = '/login';
 
@@ -52,6 +53,7 @@ function showTab(id, btn) {
   if (id === 'cadastro') loadProducts();
   if (id === 'sales') loadSales();
   if (id === 'customers') loadCustomers();
+  if (id === 'suppliers') loadSuppliers();
   if (id === 'serviceOrders') { loadAllCustomers(); loadServiceOrders(); }
   if (id === 'cash') loadCash();
   if (id === 'reports') loadReport();
@@ -228,6 +230,115 @@ async function deleteCustomer(id) {
   const res = await apiFetch(`${API}/api/customers/${id}`, { method: 'DELETE' });
   if (!res.ok) return alert('Não foi possível excluir (pode ter OS vinculada)');
   loadCustomers();
+}
+
+// ===== Fornecedores =====
+async function loadSuppliers() {
+  const [supRes, prodRes, entRes] = await Promise.all([
+    apiFetch(`${API}/api/suppliers`),
+    apiFetch(`${API}/api/products`),
+    apiFetch(`${API}/api/suppliers/entries/all`),
+  ]);
+  supplierList = await supRes.json();
+  productList = await prodRes.json();
+  const entries = await entRes.json();
+
+  document.getElementById('suppliers-table').innerHTML = supplierList.map(s => `
+    <tr>
+      <td>${s.name}</td><td>${s.phone || '—'}</td><td>${s.document || '—'}</td><td>${s.address || '—'}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteSupplier(${s.id})">Excluir</button></td>
+    </tr>`).join('') || '<tr><td colspan="5" class="empty">Nenhum fornecedor</td></tr>';
+
+  document.getElementById('entries-table').innerHTML = entries.map(e => `
+    <tr>
+      <td>${new Date(e.createdAt).toLocaleString('pt-BR')}</td>
+      <td>${e.supplier.name}</td>
+      <td>${e.product.name}</td>
+      <td>${e.quantity}</td>
+      <td>${money(e.unitCost)}</td>
+      <td>${money(e.totalCost)}</td>
+    </tr>`).join('') || '<tr><td colspan="6" class="empty">Nenhuma entrada registrada</td></tr>';
+}
+
+function filterSupplierSuggestions() {
+  const q = (document.getElementById('entry-supplier-search').value || '').toLowerCase();
+  const box = document.getElementById('entry-supplier-suggestions');
+  const filtered = supplierList.filter(s => s.name.toLowerCase().includes(q));
+  if (!q) { box.classList.remove('show'); box.innerHTML = ''; return; }
+  box.innerHTML = filtered.map(s => `<div onclick="selectSupplierEntry(${s.id}, '${s.name.replace(/'/g, "\\'")}')">${s.name}</div>`).join('');
+  box.classList.add('show');
+}
+function selectSupplierEntry(id, name) {
+  document.getElementById('entry-supplier').value = id;
+  document.getElementById('entry-supplier-search').value = name;
+  document.getElementById('entry-supplier-suggestions').classList.remove('show');
+}
+
+function filterProductSuggestions() {
+  const q = (document.getElementById('entry-product-search').value || '').toLowerCase();
+  const box = document.getElementById('entry-product-suggestions');
+  const filtered = productList.filter(p => !p.isService && p.name.toLowerCase().includes(q));
+  if (!q) { box.classList.remove('show'); box.innerHTML = ''; return; }
+  box.innerHTML = filtered.map(p => `<div onclick="selectProductEntry(${p.id}, '${p.name.replace(/'/g, "\\'")}')">${p.name} (estoque ${p.stock})</div>`).join('');
+  box.classList.add('show');
+}
+function selectProductEntry(id, name) {
+  document.getElementById('entry-product').value = id;
+  document.getElementById('entry-product-search').value = name;
+  document.getElementById('entry-product-suggestions').classList.remove('show');
+}
+
+async function createSupplier() {
+  const body = {
+    name: document.getElementById('sup-name').value.trim(),
+    phone: document.getElementById('sup-phone').value.trim() || null,
+    document: document.getElementById('sup-doc').value.trim() || null,
+    address: document.getElementById('sup-address').value.trim() || null,
+  };
+  if (!body.name) return alert('Informe o nome');
+  const res = await apiFetch(`${API}/api/suppliers`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) return alert('Erro ao cadastrar fornecedor');
+  ['sup-name', 'sup-phone', 'sup-doc', 'sup-address'].forEach(id => document.getElementById(id).value = '');
+  loadSuppliers();
+}
+
+async function deleteSupplier(id) {
+  if (!confirm('Excluir este fornecedor?')) return;
+  const res = await apiFetch(`${API}/api/suppliers/${id}`, { method: 'DELETE' });
+  if (!res.ok) return alert('Não foi possível excluir (pode ter compras vinculadas)');
+  loadSuppliers();
+}
+
+async function createStockEntry() {
+  const supplierId = Number(document.getElementById('entry-supplier').value);
+  const productId = Number(document.getElementById('entry-product').value);
+  const quantity = Number(document.getElementById('entry-qty').value);
+  const unitCost = Number(document.getElementById('entry-cost').value);
+
+  if (!supplierId || !productId || !quantity || !unitCost) {
+    return alert('Selecione fornecedor, produto, informe a quantidade e o custo unitário');
+  }
+
+  const res = await apiFetch(`${API}/api/suppliers/entries`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ supplierId, productId, quantity, unitCost })
+  });
+
+  const data = await res.json();
+  if (!res.ok) return alert(data.error || 'Erro ao registrar entrada');
+
+  document.getElementById('entry-qty').value = '';
+  document.getElementById('entry-cost').value = '';
+  document.getElementById('entry-supplier').value = '';
+  document.getElementById('entry-product').value = '';
+  document.getElementById('entry-supplier-search').value = '';
+  document.getElementById('entry-product-search').value = '';
+  document.getElementById('entry-supplier-suggestions').classList.remove('show');
+  document.getElementById('entry-product-suggestions').classList.remove('show');
+
+  alert('Entrada registrada! Estoque atualizado.');
+  loadSuppliers();
 }
 
 async function loadCustomersForSale() {

@@ -25,6 +25,8 @@
                     Estoque</button>
                 <button class="side-item" onclick="showTab('customers',this)"><span class="ico">👥</span>
                     Clientes</button>
+                <button class="side-item" onclick="showTab('suppliers',this)"><span class="ico">🏭</span>
+                    Fornecedores</button>
                 <button class="side-item" onclick="showTab('cash',this)"><span class="ico">💰</span> Caixa</button>
                 <button class="side-item" onclick="showTab('reports',this)"><span class="ico">📈</span>
                     Relatórios</button>
@@ -263,6 +265,79 @@
                 </div>
             </section>
 
+            <!-- FORNECEDORES -->
+            <section id="suppliers" class="tab">
+                <div class="page-head">
+                    <h2>Fornecedores</h2>
+                </div>
+                <div class="card">
+                    <h3 style="font-size:1rem;margin-bottom:1rem;">Novo fornecedor</h3>
+                    <div class="grid">
+                        <div><label>Nome</label><input id="sup-name" /></div>
+                        <div><label>Telefone</label><input id="sup-phone" /></div>
+                        <div><label>CNPJ/CPF</label><input id="sup-doc" /></div>
+                        <div><label>Endereço</label><input id="sup-address" /></div>
+                    </div>
+                    <button class="btn btn-primary" onclick="createSupplier()">Cadastrar Fornecedor</button>
+                </div>
+
+                <div class="card">
+                    <h3 style="font-size:1rem;margin-bottom:1rem;">Registrar compra / entrada de estoque</h3>
+                    <div class="grid">
+                        <div style="position:relative;">
+                            <label>Fornecedor</label>
+                            <input id="entry-supplier-search" placeholder="Digite o nome do fornecedor..."
+                                oninput="filterSupplierSuggestions()" autocomplete="off" />
+                            <div id="entry-supplier-suggestions" class="suggestions"></div>
+                            <input type="hidden" id="entry-supplier" />
+                        </div>
+                        <div style="position:relative;">
+                            <label>Produto</label>
+                            <input id="entry-product-search" placeholder="Digite o nome do produto..."
+                                oninput="filterProductSuggestions()" autocomplete="off" />
+                            <div id="entry-product-suggestions" class="suggestions"></div>
+                            <input type="hidden" id="entry-product" />
+                        </div>
+                        <div><label>Quantidade</label><input id="entry-qty" type="number" min="1" /></div>
+                        <div><label>Custo unitário (R$)</label><input id="entry-cost" type="number" step="0.01" /></div>
+                    </div>
+                    <button class="btn btn-success" onclick="createStockEntry()">Registrar Entrada</button>
+                </div>
+
+                <div class="card">
+                    <h3 style="font-size:1rem;margin-bottom:1rem;">Fornecedores cadastrados</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th>Telefone</th>
+                                <th>CNPJ/CPF</th>
+                                <th>Endereço</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="suppliers-table"></tbody>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <h3 style="font-size:1rem;margin-bottom:1rem;">Entradas de estoque</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Fornecedor</th>
+                                <th>Produto</th>
+                                <th>Qtd</th>
+                                <th>Custo unit.</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="entries-table"></tbody>
+                    </table>
+                </div>
+            </section>
+
             <!-- OS -->
             <section id="serviceOrders" class="tab">
                 <div class="page-head">
@@ -399,19 +474,6 @@
             </div>
             <div id="account-error" class="login-error"></div>
             <button class="btn btn-danger" style="width:100%;margin-top:.5rem;" onclick="closeAccount()">Fechar</button>
-        </div>
-    </div>
-
-    <!-- MODAL HISTÓRICO CLIENTE (legado, mantido por segurança) -->
-    <div id="customer-modal" class="modal-overlay hidden">
-        <div class="modal-card" style="max-width:640px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
-                <h2 id="cm-name" style="font-size:1.3rem;"></h2>
-                <button class="btn btn-sm btn-danger" onclick="closeCustomerModal()">Fechar</button>
-            </div>
-            <div id="cm-info" style="color:var(--muted);font-size:.85rem;margin-bottom:1rem;"></div>
-            <h3 style="font-size:1rem;margin-bottom:.75rem;">Histórico de OS</h3>
-            <div id="cm-orders" style="max-height:50vh;overflow-y:auto;"></div>
         </div>
     </div>
 

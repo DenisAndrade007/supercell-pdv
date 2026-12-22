@@ -11,6 +11,18 @@ function generateRecoveryCode(): string {
     return 'SC-REC-' + crypto.randomBytes(4).toString('hex').toUpperCase();
 }
 
+const defaultServices = [
+    'Troca de tela',
+    'Troca de bateria',
+    'Troca de base',
+    'Reparo de placa',
+    'Película',
+    'Conector de carga',
+    'Troca de câmera',
+    'Alto-falante',
+    'Desbloqueio',
+];
+
 async function main() {
     const username = 'admin';
     const password = 'supercell123';
@@ -26,21 +38,31 @@ async function main() {
         } else {
             console.log('Código de recuperação já existe (não foi exibido)');
         }
-        return;
+    } else {
+        const passwordHash = await bcrypt.hash(password, 12);
+        const recoveryCode = generateRecoveryCode();
+        const recoveryCodeHash = await bcrypt.hash(recoveryCode, 12);
+        await prisma.user.create({ data: { username, passwordHash, recoveryCodeHash } });
+        console.log(`Usuário ${username} criado`);
+        console.log(`Senha inicial: ${password}`);
+        console.log(`Código de recuperação: ${recoveryCode}`);
     }
 
-    const passwordHash = await bcrypt.hash(password, 12);
-    const recoveryCode = generateRecoveryCode();
-    const recoveryCodeHash = await bcrypt.hash(recoveryCode, 12);
-
-    await prisma.user.create({
-        data: { username, passwordHash, recoveryCodeHash },
-    });
-
-    console.log(`Usuário ${username} criado`);
-    console.log(`Senha inicial: ${password}`);
-    console.log(`Código de recuperação: ${recoveryCode}`);
-    console.log('GUARDE ESTE CÓDIGO IMPRESSO. Ele será usado se esquecerem a senha.');
+    for (const name of defaultServices) {
+        const exists = await prisma.product.findFirst({ where: { name, isService: true } });
+        if (exists) continue;
+        await prisma.product.create({
+            data: {
+                name,
+                category: 'Serviço',
+                costPrice: 0,
+                salePrice: 0,
+                stock: 0,
+                isService: true,
+            },
+        });
+        console.log(`Serviço criado: ${name}`);
+    }
 }
 
 main()
