@@ -3,7 +3,6 @@ import { prisma } from '../lib/prisma.js';
 
 const router = Router();
 
-// Caixa aberto atual
 router.get('/current', async (req, res) => {
     const session = await prisma.cashSession.findFirst({
         where: { status: 'ABERTA' },
@@ -12,7 +11,6 @@ router.get('/current', async (req, res) => {
     res.json(session || null);
 });
 
-// Abrir caixa
 router.post('/open', async (req, res) => {
     const { openingAmount } = req.body;
     const existing = await prisma.cashSession.findFirst({ where: { status: 'ABERTA' } });
@@ -23,7 +21,6 @@ router.post('/open', async (req, res) => {
     res.status(201).json(session);
 });
 
-// Movimentação: ENTRADA ou RETIRADA
 router.post('/movement', async (req, res) => {
     const { type, amount, description } = req.body;
     if (!['ENTRADA', 'RETIRADA'].includes(type)) {
@@ -37,55 +34,56 @@ router.post('/movement', async (req, res) => {
     res.status(201).json(movement);
 });
 
-// Resumo do caixa atual
-router.get('/summary', async (req, res) => {
-    const session = await prisma.cashSession.findFirst({
-        where: { status: 'ABERTA' },
+async function getCashSummary(sessionId: number) {
+    const session = await prisma.cashSession.findUnique({
+        where: { id: sessionId },
         include: { movements: true },
     });
-    if (!session) return res.status(400).json({ error: 'Nenhum caixa aberto' });
+    if (!session) return null;
 
-    const sales = await prisma.sale.aggregate({
-        _sum: { totalAmount: true },
-        _count: true,
+    const sales = await prisma.sale.findMany({
         where: { createdAt: { gte: session.openedAt } },
     });
 
+    const dinheiro = sales.filter(s => s.paymentMethod === 'Dinheiro').reduce((s, v) => s + v.totalAmount, 0);
+    const pix = sales.filter(s => s.paymentMethod === 'PIX').reduce((s, v) => s + v.totalAmount, 0);
+    const cartao = sales.filter(s => s.paymentMethod === 'Cartão').reduce((s, v) => s + v.totalAmount, 0);
+    const outros = sales.filter(s => !['Dinheiro', 'PIX', 'Cartão'].includes(s.paymentMethod || '')).reduce((s, v) => s + v.totalAmount, 0);
+
     const entradas = session.movements.filter(m => m.type === 'ENTRADA').reduce((s, m) => s + m.amount, 0);
     const retiradas = session.movements.filter(m => m.type === 'RETIRADA').reduce((s, m) => s + m.amount, 0);
-    const vendas = sales._sum.totalAmount || 0;
-    const esperado = session.openingAmount + vendas + entradas - retiradas;
 
-    res.json({
+    const esperado = session.openingAmount + dinheiro + entradas - retiradas;
+
+    return {
         openingAmount: session.openingAmount,
-        vendas,
-        vendasCount: sales._count,
+        vendasDinheiro: dinheiro,
+        vendasPix: pix,
+        vendasCartao: cartao,
+        vendasOutros: outros,
+        vendasTotal: dinheiro + pix + cartao + outros,
+        vendasCount: sales.length,
         entradas,
         retiradas,
         esperado,
         movements: session.movements,
-    });
+    };
+}
+
+router.get('/summary', async (req, res) => {
+    const session = await prisma.cashSession.findFirst({ where: { status: 'ABERTA' } });
+    if (!session) return res.status(400).json({ error: 'Nenhum caixa aberto' });
+    const summary = await getCashSummary(session.id);
+    res.json(summary);
 });
 
-// Fechar caixa
 router.post('/close', async (req, res) => {
     const { closingAmount } = req.body;
-    const session = await prisma.cashSession.findFirst({
-        where: { status: 'ABERTA' },
-        include: { movements: true },
-    });
+    const session = await prisma.cashSession.findFirst({ where: { status: 'ABERTA' } });
     if (!session) return res.status(400).json({ error: 'Nenhum caixa aberto' });
 
-    const sales = await prisma.sale.aggregate({
-        _sum: { totalAmount: true },
-        _count: true,
-        where: { createdAt: { gte: session.openedAt } },
-    });
-
-    const entradas = session.movements.filter(m => m.type === 'ENTRADA').reduce((s, m) => s + m.amount, 0);
-    const retiradas = session.movements.filter(m => m.type === 'RETIRADA').reduce((s, m) => s + m.amount, 0);
-    const vendas = sales._sum.totalAmount || 0;
-    const esperado = session.openingAmount + vendas + entradas - retiradas;
+    const summary = await getCashSummary(session.id);
+    if (!summary) return res.status(400).json({ error: 'Erro ao calcular resumo' });
 
     const closed = await prisma.cashSession.update({
         where: { id: session.id },
@@ -99,16 +97,17 @@ router.post('/close', async (req, res) => {
 
     res.json({
         ...closed,
-        vendas,
-        vendasCount: sales._count,
-        entradas,
-        retiradas,
-        expected: esperado,
-        difference: (Number(closingAmount) || 0) - esperado,
+        vendasDinheiro: summary.vendasDinheiro,
+        vendasPix: summary.vendasPix,
+        vendasCartao: summary.vendasCartao,
+        vendasTotal: summary.vendasTotal,
+        entradas: summary.entradas,
+        retiradas: summary.retiradas,
+        expected: summary.esperado,
+        difference: (Number(closingAmount) || 0) - summary.esperado,
     });
 });
 
-// Histórico
 router.get('/history', async (req, res) => {
     const sessions = await prisma.cashSession.findMany({
         orderBy: { openedAt: 'desc' },

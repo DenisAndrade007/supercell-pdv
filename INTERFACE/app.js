@@ -2,6 +2,7 @@ const API = '';
 const money = n => 'R$ ' + Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 let products = [], cart = [], paymentMethod = 'Dinheiro', activeCategory = 'Todos', currentType = 'product', allCustomers = [], saleCustomerId = null;
 let supplierList = [], productList = [];
+let osPayment = { id: null, total: 0, method: 'Dinheiro' };
 
 if (!localStorage.getItem('token')) window.location.href = '/login';
 
@@ -116,7 +117,7 @@ function renderProductsForSale() {
         <div class="meta">${p.isService ? 'Serviço' : p.category + ' · Estoque: ' + p.stock}</div>
         <div class="add-hint">Clique para adicionar</div>
       </div>
-      <div class="price">${money(p.salePrice)}</div>
+      <div class="price">${p.salePrice > 0 ? money(p.salePrice) : 'R$ —'}</div>
     </div>`).join('') || '<div class="empty">Nenhum item encontrado</div>';
 }
 function addToCart(id) {
@@ -124,26 +125,33 @@ function addToCart(id) {
   if (!p.isService && p.stock <= 0) { alert('Estoque esgotado'); return; }
   const existing = cart.find(i => i.productId === id);
   if (existing) { if (!p.isService && existing.quantity >= p.stock) { alert('Estoque insuficiente'); return; } existing.quantity++; }
-  else cart.push({ productId: id, name: p.name, unitPrice: p.salePrice, quantity: 1, isService: p.isService });
+  else cart.push({ productId: id, name: p.name, unitPrice: Number(p.salePrice) || 0, quantity: 1, isService: p.isService });
+  renderCart();
+}
+function updateItemPrice(idx, value) {
+  cart[idx].unitPrice = Number(value) || 0;
   renderCart();
 }
 function renderCart() {
   const container = document.getElementById('cart-items');
   container.innerHTML = cart.length === 0 ? '<div class="empty">Nenhum item adicionado</div>' : cart.map((i, idx) => `
     <div class="cart-item">
-      <div style="flex:1;"><strong>${i.name}</strong><br><span style="color:var(--muted);font-size:.8rem;">${money(i.unitPrice)} un.</span></div>
+      <div style="flex:1;">
+        <strong>${i.name}</strong>
+        <div style="margin-top:.35rem;display:flex;align-items:center;gap:.4rem;">
+          <span style="color:var(--muted);font-size:.75rem;">Preço un.</span>
+          <input type="number" step="0.01" value="${i.unitPrice}" onchange="updateItemPrice(${idx}, this.value)" style="width:90px;padding:.3rem .4rem;font-size:.85rem;" />
+        </div>
+      </div>
       <div class="qty"><button onclick="changeQty(${idx},-1)">−</button><span>${i.quantity}</span><button onclick="changeQty(${idx},1)">+</button>
       <button onclick="removeFromCart(${idx})" style="border-color:var(--danger);color:var(--danger);">×</button></div>
       <div style="min-width:80px;text-align:right;font-weight:700;">${money(i.unitPrice * i.quantity)}</div>
     </div>`).join('');
+
   const subtotal = cart.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
   const discount = Number(document.getElementById('discount').value) || 0;
   const total = Math.max(0, subtotal - discount);
   document.getElementById('cart-total').textContent = money(total);
-  const paid = Number(document.getElementById('amount-paid').value) || 0;
-  const box = document.getElementById('change-box');
-  if (paid > 0 && paymentMethod === 'Dinheiro') { box.style.display = 'block'; document.getElementById('change-value').textContent = money(Math.max(0, paid - total)); }
-  else box.style.display = 'none';
 }
 function changeQty(idx, delta) {
   const item = cart[idx]; const p = products.find(x => x.id === item.productId); const next = item.quantity + delta;
@@ -157,7 +165,6 @@ function clearCart() { cart = []; document.getElementById('discount').value = 0;
 function setPayment(btn) {
   document.querySelectorAll('#payment-methods button').forEach(b => b.classList.remove('active'));
   btn.classList.add('active'); paymentMethod = btn.dataset.method;
-  document.getElementById('amount-paid-field').style.display = paymentMethod === 'Dinheiro' ? 'grid' : 'none';
   renderCart();
 }
 async function registerSale() {
@@ -166,11 +173,11 @@ async function registerSale() {
   const amountPaid = Number(document.getElementById('amount-paid').value) || 0;
   const res = await apiFetch(`${API}/api/sales`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ items: cart.map(i => ({ productId: i.productId, quantity: i.quantity })), paymentMethod, discount, amountPaid, customerId: saleCustomerId })
+    body: JSON.stringify({ items: cart.map(i => ({ productId: i.productId, quantity: i.quantity, unitPrice: i.unitPrice })), paymentMethod, discount, amountPaid, customerId: saleCustomerId })
   });
   const data = await res.json();
   if (!res.ok) return alert(data.error || 'Erro ao registrar venda');
-  alert(`✅ Venda #${data.id} registrada!\nTotal: ${money(data.totalAmount)}${data.change > 0 ? '\nTroco: ' + money(data.change) : ''}`);
+  alert(`✅ Venda #${data.id} registrada!\nTotal: ${money(data.totalAmount)}`);
   clearCart(); saleCustomerId = null; localStorage.removeItem('pendingSaleCustomer');
   const sel = document.getElementById('sale-customer'); if (sel) sel.value = '';
   loadProducts();
@@ -198,7 +205,7 @@ async function loadSales() {
   document.getElementById('sales-table').innerHTML = sales.map(s => `
     <tr><td>#${s.id}</td><td>${new Date(s.createdAt).toLocaleString('pt-BR')}</td>
     <td>${s.items.map(i => `${i.product.name} x${i.quantity}`).join(', ')}</td>
-    <td>${s.paymentMethod || '—'}</td><td>${money(s.totalAmount)}</td><td>${s.change > 0 ? money(s.change) : '—'}</td>
+    <td>${s.paymentMethod || '—'}</td><td>${money(s.totalAmount)}</td><td>${money(s.amountPaid)}</td>
     <td><button class="btn btn-danger btn-sm" onclick="cancelSale(${s.id})">Cancelar</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Nenhuma venda</td></tr>';
 }
 async function cancelSale(id) {
@@ -232,7 +239,6 @@ async function deleteCustomer(id) {
   loadCustomers();
 }
 
-// ===== Fornecedores =====
 async function loadSuppliers() {
   const [supRes, prodRes, entRes] = await Promise.all([
     apiFetch(`${API}/api/suppliers`),
@@ -273,7 +279,6 @@ function selectSupplierEntry(id, name) {
   document.getElementById('entry-supplier-search').value = name;
   document.getElementById('entry-supplier-suggestions').classList.remove('show');
 }
-
 function filterProductSuggestions() {
   const q = (document.getElementById('entry-product-search').value || '').toLowerCase();
   const box = document.getElementById('entry-product-suggestions');
@@ -287,7 +292,6 @@ function selectProductEntry(id, name) {
   document.getElementById('entry-product-search').value = name;
   document.getElementById('entry-product-suggestions').classList.remove('show');
 }
-
 async function createSupplier() {
   const body = {
     name: document.getElementById('sup-name').value.trim(),
@@ -301,33 +305,26 @@ async function createSupplier() {
   ['sup-name', 'sup-phone', 'sup-doc', 'sup-address'].forEach(id => document.getElementById(id).value = '');
   loadSuppliers();
 }
-
 async function deleteSupplier(id) {
   if (!confirm('Excluir este fornecedor?')) return;
   const res = await apiFetch(`${API}/api/suppliers/${id}`, { method: 'DELETE' });
   if (!res.ok) return alert('Não foi possível excluir (pode ter compras vinculadas)');
   loadSuppliers();
 }
-
 async function createStockEntry() {
   const supplierId = Number(document.getElementById('entry-supplier').value);
   const productId = Number(document.getElementById('entry-product').value);
   const quantity = Number(document.getElementById('entry-qty').value);
   const unitCost = Number(document.getElementById('entry-cost').value);
-
   if (!supplierId || !productId || !quantity || !unitCost) {
     return alert('Selecione fornecedor, produto, informe a quantidade e o custo unitário');
   }
-
   const res = await apiFetch(`${API}/api/suppliers/entries`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ supplierId, productId, quantity, unitCost })
   });
-
   const data = await res.json();
   if (!res.ok) return alert(data.error || 'Erro ao registrar entrada');
-
   document.getElementById('entry-qty').value = '';
   document.getElementById('entry-cost').value = '';
   document.getElementById('entry-supplier').value = '';
@@ -336,7 +333,6 @@ async function createStockEntry() {
   document.getElementById('entry-product-search').value = '';
   document.getElementById('entry-supplier-suggestions').classList.remove('show');
   document.getElementById('entry-product-suggestions').classList.remove('show');
-
   alert('Entrada registrada! Estoque atualizado.');
   loadSuppliers();
 }
@@ -377,14 +373,56 @@ function renderSearchSuggestions() {
   box.classList.add('show');
 }
 function selectSearchCustomer(name) { document.getElementById('os-search').value = name; document.getElementById('os-search-suggestions').classList.remove('show'); loadServiceOrders(); }
+
 async function loadServiceOrders() {
   const q = (document.getElementById('os-search').value || '').trim();
   const url = q ? `${API}/api/service-orders?q=${encodeURIComponent(q)}` : `${API}/api/service-orders`;
   const res = await apiFetch(url); const orders = await res.json();
   document.getElementById('os-table').innerHTML = orders.map(o => `
-    <tr><td>#${o.orderNumber}</td><td>${o.customer ? o.customer.name : '—'}</td><td>${o.deviceModel}</td><td>${o.reportedIssue}</td><td>${o.status}</td><td>${money(o.totalAmount)}</td>
-    <td><button class="btn btn-danger btn-sm" onclick="deleteServiceOrder(${o.id})">Excluir</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Nenhuma OS</td></tr>';
+    <tr>
+      <td>#${o.orderNumber}</td>
+      <td>${o.customer ? o.customer.name : '—'}</td>
+      <td>${o.deviceModel}</td>
+      <td>${o.reportedIssue}</td>
+      <td>${o.status}</td>
+      <td>${money(o.totalAmount)}</td>
+      <td style="display:flex;gap:.4rem;flex-wrap:wrap;">
+        ${o.status === 'ABERTA' ? `<button class="btn btn-success btn-sm" onclick="openOsPayment(${o.id}, ${o.totalAmount}, '${o.customer ? o.customer.name.replace(/'/g, "\\'") : ''}', '${o.deviceModel.replace(/'/g, "\\'")}')">Finalizar</button>` : ''}
+        <button class="btn btn-danger btn-sm" onclick="deleteServiceOrder(${o.id})">Excluir</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="7" class="empty">Nenhuma OS</td></tr>';
 }
+
+function openOsPayment(id, total, customerName, device) {
+  osPayment.id = id;
+  osPayment.total = Number(total) || 0;
+  osPayment.method = 'Dinheiro';
+  document.getElementById('os-pay-info').textContent = `${customerName || 'Cliente'} — ${device || ''} (OS #${id})`;
+  document.getElementById('os-pay-total').value = osPayment.total > 0 ? osPayment.total : '';
+  document.getElementById('os-pay-error').textContent = '';
+  document.querySelectorAll('#os-pay-methods button').forEach(b => b.classList.toggle('active', b.dataset.method === 'Dinheiro'));
+  document.getElementById('os-payment-modal').classList.remove('hidden');
+}
+function closeOsPayment() { document.getElementById('os-payment-modal').classList.add('hidden'); }
+function setOsPayment(btn) {
+  document.querySelectorAll('#os-pay-methods button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  osPayment.method = btn.dataset.method;
+}
+async function confirmFinishServiceOrder() {
+  const total = Number(document.getElementById('os-pay-total').value) || 0;
+  if (total <= 0) { document.getElementById('os-pay-error').textContent = 'Informe o valor da OS'; return; }
+  const res = await apiFetch(`${API}/api/service-orders/${osPayment.id}/finish`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ paymentMethod: osPayment.method, totalAmount: total })
+  });
+  const data = await res.json();
+  if (!res.ok) { document.getElementById('os-pay-error').textContent = data.error || 'Erro ao finalizar OS'; return; }
+  closeOsPayment();
+  alert(`✅ OS finalizada!\nVenda gerada: #${data.sale.id}\nTotal: ${money(data.sale.totalAmount)}`);
+  loadServiceOrders(); loadSales();
+}
+
 async function createServiceOrder() {
   const customerId = Number(document.getElementById('os-customer').value);
   const body = { customerId, deviceModel: document.getElementById('os-device').value.trim(), reportedIssue: document.getElementById('os-issue').value.trim() };
@@ -407,10 +445,10 @@ async function loadCash() {
       <div class="cash-top"><span class="cash-status-pill open">● Caixa Aberto</span><span class="cash-opened-at">Aberto em ${new Date(session.openedAt).toLocaleString('pt-BR')}</span></div>
       <div class="cash-strip">
         <div class="cash-strip-item"><div class="lbl">Abertura</div><div class="val primary">${money(summary.openingAmount)}</div></div>
-        <div class="cash-strip-item"><div class="lbl">Vendas (${summary.vendasCount})</div><div class="val success">${money(summary.vendas)}</div></div>
-        <div class="cash-strip-item"><div class="lbl">Entradas</div><div class="val success">${money(summary.entradas)}</div></div>
-        <div class="cash-strip-item"><div class="lbl">Retiradas</div><div class="val warning">${money(summary.retiradas)}</div></div>
-        <div class="cash-strip-item"><div class="lbl">Esperado</div><div class="val primary">${money(summary.esperado)}</div></div>
+        <div class="cash-strip-item"><div class="lbl">Dinheiro</div><div class="val success">${money(summary.vendasDinheiro)}</div></div>
+        <div class="cash-strip-item"><div class="lbl">PIX</div><div class="val success">${money(summary.vendasPix)}</div></div>
+        <div class="cash-strip-item"><div class="lbl">Cartão</div><div class="val success">${money(summary.vendasCartao)}</div></div>
+        <div class="cash-strip-item"><div class="lbl">Esperado (dinheiro)</div><div class="val primary">${money(summary.esperado)}</div></div>
       </div>`;
     actionsEl.innerHTML = `
       <div class="cash-row">
@@ -463,7 +501,7 @@ async function closeCash() {
   if (!res.ok) return alert(data.error || 'Erro ao fechar caixa');
   const diff = data.difference;
   const diffMsg = diff === 0 ? 'Caixa bateu certinho!' : diff > 0 ? `Sobrou ${money(diff)} no caixa` : `Faltou ${money(Math.abs(diff))} no caixa`;
-  alert(`Caixa fechado!\n\nVendas: ${money(data.vendas)}\nEntradas: ${money(data.entradas)}\nRetiradas: ${money(data.retiradas)}\nEsperado: ${money(data.expected)}\nContado: ${money(data.closingAmount)}\n\n${diffMsg}`);
+  alert(`Caixa fechado!\n\nDinheiro: ${money(data.vendasDinheiro)}\nPIX: ${money(data.vendasPix)}\nCartão: ${money(data.vendasCartao)}\nEntradas: ${money(data.entradas)}\nRetiradas: ${money(data.retiradas)}\nEsperado (dinheiro): ${money(data.expected)}\nContado: ${money(data.closingAmount)}\n\n${diffMsg}`);
   loadCash();
 }
 

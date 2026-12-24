@@ -120,8 +120,8 @@
                     <div class="pdv-cart-area">
                         <div class="card cart-clean">
                             <div class="cart-header">
-                                <h2>Carrinho</h2>
-                                <button class="btn btn-danger btn-sm" onclick="clearCart()">Limpar</button>
+                                <h2>Carrinho</h2><button class="btn btn-danger btn-sm"
+                                    onclick="clearCart()">Limpar</button>
                             </div>
                             <div id="cart-items">
                                 <div class="empty">Nenhum item adicionado</div>
@@ -146,10 +146,6 @@
                                             step="0.01" value="0" oninput="renderCart()"></div>
                                     <div><label>Desconto (R$)</label><input id="discount" type="number" step="0.01"
                                             value="0" oninput="renderCart()"></div>
-                                </div>
-                                <div class="change-box" id="change-box" style="display:none;">
-                                    <div class="change-label">Troco a devolver</div>
-                                    <div class="value" id="change-value">R$ 0,00</div>
                                 </div>
                             </div>
                             <button class="btn btn-success btn-lg finalize-btn" onclick="registerSale()">✅ Finalizar
@@ -226,7 +222,7 @@
                                 <th>Itens</th>
                                 <th>Pagamento</th>
                                 <th>Total</th>
-                                <th>Troco</th>
+                                <th>Recebido</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -280,7 +276,6 @@
                     </div>
                     <button class="btn btn-primary" onclick="createSupplier()">Cadastrar Fornecedor</button>
                 </div>
-
                 <div class="card">
                     <h3 style="font-size:1rem;margin-bottom:1rem;">Registrar compra / entrada de estoque</h3>
                     <div class="grid">
@@ -303,7 +298,6 @@
                     </div>
                     <button class="btn btn-success" onclick="createStockEntry()">Registrar Entrada</button>
                 </div>
-
                 <div class="card">
                     <h3 style="font-size:1rem;margin-bottom:1rem;">Fornecedores cadastrados</h3>
                     <table>
@@ -319,7 +313,6 @@
                         <tbody id="suppliers-table"></tbody>
                     </table>
                 </div>
-
                 <div class="card">
                     <h3 style="font-size:1rem;margin-bottom:1rem;">Entradas de estoque</h3>
                     <table>
@@ -474,6 +467,28 @@
             </div>
             <div id="account-error" class="login-error"></div>
             <button class="btn btn-danger" style="width:100%;margin-top:.5rem;" onclick="closeAccount()">Fechar</button>
+        </div>
+    </div>
+
+    <!-- MODAL PAGAMENTO OS -->
+    <div id="os-payment-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <h2 style="font-size:1.2rem;margin-bottom:.25rem;">Finalizar OS</h2>
+            <p id="os-pay-info" style="color:var(--muted);font-size:.85rem;margin-bottom:1rem;"></p>
+            <label>Valor da OS (R$)</label>
+            <input id="os-pay-total" type="number" step="0.01" />
+            <label style="margin-top:.75rem;">Forma de pagamento</label>
+            <div class="payment-row" id="os-pay-methods" style="margin-top:.5rem;">
+                <button class="active" data-method="Dinheiro" onclick="setOsPayment(this)">💵 Dinheiro</button>
+                <button data-method="PIX" onclick="setOsPayment(this)">📱 PIX</button>
+                <button data-method="Cartão" onclick="setOsPayment(this)">💳 Cartão</button>
+            </div>
+            <div id="os-pay-error" class="login-error"></div>
+            <div style="display:flex;gap:.5rem;margin-top:1rem;">
+                <button class="btn btn-success" style="flex:1;" onclick="confirmFinishServiceOrder()">Confirmar
+                    pagamento</button>
+                <button class="btn btn-danger" onclick="closeOsPayment()">Cancelar</button>
+            </div>
         </div>
     </div>
 

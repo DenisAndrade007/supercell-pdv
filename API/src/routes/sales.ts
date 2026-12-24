@@ -35,19 +35,22 @@ router.post('/', async (req, res) => {
                     if (result.count === 0) throw new Error(`Estoque insuficiente para ${product.name}`);
                 }
 
-                subtotal += product.salePrice * item.quantity;
-                saleItems.push({ productId: product.id, quantity: item.quantity, unitPrice: product.salePrice });
+                // Usa o preço digitado no carrinho (se veio), senão o preço de venda do cadastro
+                const unitPrice = item.unitPrice != null ? Number(item.unitPrice) : product.salePrice;
+
+                subtotal += unitPrice * item.quantity;
+                saleItems.push({ productId: product.id, quantity: item.quantity, unitPrice });
             }
 
-            const totalAmount = Math.max(0, subtotal - discount);
-            const change = Math.max(0, amountPaid - totalAmount);
+            const totalAmount = Math.max(0, subtotal - Number(discount));
+            const change = Math.max(0, Number(amountPaid) - totalAmount);
 
             return tx.sale.create({
                 data: {
                     totalAmount,
-                    discount,
+                    discount: Number(discount),
                     paymentMethod,
-                    amountPaid,
+                    amountPaid: Number(amountPaid),
                     change,
                     customerId: customerId ? Number(customerId) : null,
                     items: { create: saleItems },
