@@ -202,11 +202,14 @@ async function deleteProduct(id) { if (!confirm('Excluir este item?')) return; a
 
 async function loadSales() {
   const res = await apiFetch(`${API}/api/sales`); const sales = await res.json();
-  document.getElementById('sales-table').innerHTML = sales.map(s => `
+  document.getElementById('sales-table').innerHTML = sales.map(s => {
+    const itens = s.items.map(i => `${i.product ? i.product.name : (i.description || 'Serviço')} x${i.quantity}`).join(', ');
+    return `
     <tr><td>#${s.id}</td><td>${new Date(s.createdAt).toLocaleString('pt-BR')}</td>
-    <td>${s.items.map(i => `${i.product.name} x${i.quantity}`).join(', ')}</td>
+    <td>${itens}</td>
     <td>${s.paymentMethod || '—'}</td><td>${money(s.totalAmount)}</td><td>${money(s.amountPaid)}</td>
-    <td><button class="btn btn-danger btn-sm" onclick="cancelSale(${s.id})">Cancelar</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Nenhuma venda</td></tr>';
+    <td><button class="btn btn-danger btn-sm" onclick="cancelSale(${s.id})">Cancelar</button></td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="empty">Nenhuma venda</td></tr>';
 }
 async function cancelSale(id) {
   if (!confirm('Cancelar esta venda? O estoque será devolvido.')) return;
@@ -509,11 +512,42 @@ async function loadReport() {
   const params = new URLSearchParams();
   const s = document.getElementById('r-start').value, e = document.getElementById('r-end').value;
   if (s) params.set('start', s); if (e) params.set('end', e);
-  const res = await apiFetch(`${API}/api/reports/sales?${params}`); const d = await res.json();
+
+  const [salesRes, closingRes] = await Promise.all([
+    apiFetch(`${API}/api/reports/sales?${params}`),
+    apiFetch(`${API}/api/reports/closing?${params}`),
+  ]);
+  const d = await salesRes.json();
+  const c = await closingRes.json();
+
   document.getElementById('r-total').textContent = money(d.totalSales);
   document.getElementById('r-cost').textContent = money(d.totalCost);
   document.getElementById('r-profit').textContent = money(d.grossProfit);
   document.getElementById('r-count').textContent = d.salesCount;
+
+  document.getElementById('f-entradas').textContent = money(c.entradas);
+  document.getElementById('f-saidas').textContent = money(c.saidas);
+  document.getElementById('f-resultado').textContent = money(c.resultado);
+
+  document.getElementById('f-vendas').innerHTML = (c.vendas || []).map(v => `
+    <tr>
+      <td>#${v.id}</td>
+      <td>${new Date(v.data).toLocaleString('pt-BR')}</td>
+      <td>${v.cliente || '—'}</td>
+      <td>${v.itens || '—'}</td>
+      <td>${v.pagamento || '—'}</td>
+      <td>${money(v.total)}</td>
+    </tr>`).join('') || '<tr><td colspan="6" class="empty">Nenhuma venda no período</td></tr>';
+
+  document.getElementById('f-compras').innerHTML = (c.compras || []).map(v => `
+    <tr>
+      <td>${new Date(v.data).toLocaleString('pt-BR')}</td>
+      <td>${v.fornecedor}</td>
+      <td>${v.produto}</td>
+      <td>${v.quantidade}</td>
+      <td>${money(v.custoUnit)}</td>
+      <td>${money(v.total)}</td>
+    </tr>`).join('') || '<tr><td colspan="6" class="empty">Nenhuma compra no período</td></tr>';
 }
 
 const urlTab = new URLSearchParams(window.location.search).get('tab');

@@ -444,6 +444,59 @@
                         <div class="report-card-sub">vendas realizadas</div>
                     </div>
                 </div>
+
+                <h3 class="section-title">Fechamento do período</h3>
+                <div class="finance">
+                    <div class="finance-item">
+                        <div class="finance-label">Entradas (vendas)</div>
+                        <div class="finance-value success" id="f-entradas">R$ 0,00</div>
+                        <div class="finance-sub">vendas + OS finalizadas</div>
+                    </div>
+                    <div class="finance-item">
+                        <div class="finance-label">Saídas (compras)</div>
+                        <div class="finance-value warning" id="f-saidas">R$ 0,00</div>
+                        <div class="finance-sub">compras de fornecedor</div>
+                    </div>
+                    <div class="finance-item">
+                        <div class="finance-label">Resultado</div>
+                        <div class="finance-value primary" id="f-resultado">R$ 0,00</div>
+                        <div class="finance-sub">entradas - saídas</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title">Vendas do período</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Data</th>
+                                <th>Cliente</th>
+                                <th>Itens</th>
+                                <th>Pagamento</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="f-vendas"></tbody>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title">Compras do período</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Fornecedor</th>
+                                <th>Produto</th>
+                                <th>Qtd</th>
+                                <th>Custo unit.</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="f-compras"></tbody>
+                    </table>
+                </div>
             </section>
         </main>
     </div>

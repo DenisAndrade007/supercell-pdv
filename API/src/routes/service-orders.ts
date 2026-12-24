@@ -80,8 +80,16 @@ router.post('/:id/finish', async (req, res) => {
             if (!total || total <= 0) throw new Error('Informe o valor da OS antes de finalizar');
 
             const saleItems = order.items.length > 0
-                ? order.items.map(i => ({ productId: i.productId, quantity: i.quantity, unitPrice: i.unitPrice }))
-                : [];
+                ? order.items.map(i => ({
+                    productId: i.productId,
+                    quantity: i.quantity,
+                    unitPrice: i.unitPrice,
+                }))
+                : [{
+                    description: order.reportedIssue,
+                    quantity: 1,
+                    unitPrice: total,
+                }];
 
             const sale = await tx.sale.create({
                 data: {
@@ -93,6 +101,7 @@ router.post('/:id/finish', async (req, res) => {
                     customerId: order.customerId,
                     items: { create: saleItems },
                 },
+                include: { items: { include: { product: true } }, customer: true },
             });
 
             const updated = await tx.serviceOrder.update({

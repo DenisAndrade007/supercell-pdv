@@ -1,134 +1,135 @@
 generator client {
-    provider            = "prisma-client"
-    output              = "../src/generated/prisma"
-    importFileExtension = "js"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  importFileExtension = "js"
 }
 
 datasource db {
-    provider = "postgresql"
+  provider = "postgresql"
 }
 
 model User {
-    id               Int      @id @default(autoincrement())
-    username         String   @unique
-    passwordHash     String
-    role             String   @default("admin")
-    tokenVersion     Int      @default(0)
-    recoveryCodeHash String?
-    createdAt        DateTime @default(now())
+  id               Int      @id @default(autoincrement())
+  username         String   @unique
+  passwordHash     String
+  role             String   @default("admin")
+  tokenVersion     Int      @default(0)
+  recoveryCodeHash String?
+  createdAt        DateTime @default(now())
 }
 
 model Product {
-    id                Int                @id @default(autoincrement())
-    name              String
-    category          String
-    costPrice         Float
-    salePrice         Float
-    stock             Int                @default(0)
-    isService         Boolean            @default(false)
-    saleItems         SaleItem[]
-    serviceOrderItems ServiceOrderItem[]
-    stockEntries      StockEntry[]
+  id                Int                @id @default(autoincrement())
+  name              String
+  category          String
+  costPrice         Float
+  salePrice         Float
+  stock             Int                @default(0)
+  isService         Boolean            @default(false)
+  saleItems         SaleItem[]
+  serviceOrderItems ServiceOrderItem[]
+  stockEntries      StockEntry[]
 }
 
 model Sale {
-    id            Int        @id @default(autoincrement())
-    createdAt     DateTime   @default(now())
-    totalAmount   Float
-    discount      Float      @default(0)
-    paymentMethod String?
-    amountPaid    Float      @default(0)
-    change        Float      @default(0)
-    customerId    Int?
-    customer      Customer?  @relation(fields: [customerId], references: [id])
-    items         SaleItem[]
+  id            Int        @id @default(autoincrement())
+  createdAt     DateTime   @default(now())
+  totalAmount   Float
+  discount      Float      @default(0)
+  paymentMethod String?
+  amountPaid    Float      @default(0)
+  change        Float      @default(0)
+  customerId    Int?
+  customer      Customer?  @relation(fields: [customerId], references: [id])
+  items         SaleItem[]
 }
 
 model SaleItem {
-    id        Int     @id @default(autoincrement())
-    saleId    Int
-    productId Int
-    quantity  Int
-    unitPrice Float
-    sale      Sale    @relation(fields: [saleId], references: [id])
-    product   Product @relation(fields: [productId], references: [id])
+  id          Int      @id @default(autoincrement())
+  saleId      Int
+  productId   Int?
+  description String?
+  quantity    Int
+  unitPrice   Float
+  sale        Sale     @relation(fields: [saleId], references: [id])
+  product     Product? @relation(fields: [productId], references: [id])
 }
 
 model Customer {
-    id            Int            @id @default(autoincrement())
-    name          String
-    cpf           String?
-    phone         String?
-    address       String?
-    createdAt     DateTime       @default(now())
-    serviceOrders ServiceOrder[]
-    sales         Sale[]
+  id            Int            @id @default(autoincrement())
+  name          String
+  cpf           String?
+  phone         String?
+  address       String?
+  createdAt     DateTime       @default(now())
+  serviceOrders ServiceOrder[]
+  sales         Sale[]
 }
 
 model ServiceOrder {
-    id            Int                @id @default(autoincrement())
-    orderNumber   Int                @unique @default(autoincrement())
-    customerId    Int
-    deviceModel   String
-    deviceImei    String?
-    reportedIssue String
-    diagnosis     String?
-    status        String             @default("ABERTA")
-    totalAmount   Float              @default(0)
-    createdAt     DateTime           @default(now())
-    updatedAt     DateTime           @updatedAt
-    customer      Customer           @relation(fields: [customerId], references: [id])
-    items         ServiceOrderItem[]
+  id            Int                @id @default(autoincrement())
+  orderNumber   Int                @unique @default(autoincrement())
+  customerId    Int
+  deviceModel   String
+  deviceImei    String?
+  reportedIssue String
+  diagnosis     String?
+  status        String             @default("ABERTA")
+  totalAmount   Float              @default(0)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  customer      Customer           @relation(fields: [customerId], references: [id])
+  items         ServiceOrderItem[]
 }
 
 model ServiceOrderItem {
-    id             Int          @id @default(autoincrement())
-    serviceOrderId Int
-    productId      Int
-    quantity       Int          @default(1)
-    unitPrice      Float
-    serviceOrder   ServiceOrder @relation(fields: [serviceOrderId], references: [id])
-    product        Product      @relation(fields: [productId], references: [id])
+  id             Int          @id @default(autoincrement())
+  serviceOrderId Int
+  productId      Int
+  quantity       Int          @default(1)
+  unitPrice      Float
+  serviceOrder   ServiceOrder @relation(fields: [serviceOrderId], references: [id])
+  product        Product      @relation(fields: [productId], references: [id])
 }
 
 model CashSession {
-    id            Int            @id @default(autoincrement())
-    openedAt      DateTime       @default(now())
-    closedAt      DateTime?
-    openingAmount Float          @default(0)
-    closingAmount Float?
-    status        String         @default("ABERTA")
-    movements     CashMovement[]
+  id            Int            @id @default(autoincrement())
+  openedAt      DateTime       @default(now())
+  closedAt      DateTime?
+  openingAmount Float          @default(0)
+  closingAmount Float?
+  status        String         @default("ABERTA")
+  movements     CashMovement[]
 }
 
 model CashMovement {
-    id            Int         @id @default(autoincrement())
-    cashSessionId Int
-    type          String
-    amount        Float
-    description   String?
-    createdAt     DateTime    @default(now())
-    cashSession   CashSession @relation(fields: [cashSessionId], references: [id])
+  id            Int         @id @default(autoincrement())
+  cashSessionId Int
+  type          String
+  amount        Float
+  description   String?
+  createdAt     DateTime    @default(now())
+  cashSession   CashSession @relation(fields: [cashSessionId], references: [id])
 }
 
 model Supplier {
-    id        Int          @id @default(autoincrement())
-    name      String
-    phone     String?
-    document  String?
-    address   String?
-    createdAt DateTime     @default(now())
-    entries   StockEntry[]
+  id        Int          @id @default(autoincrement())
+  name      String
+  phone     String?
+  document  String?
+  address   String?
+  createdAt DateTime     @default(now())
+  entries   StockEntry[]
 }
 
 model StockEntry {
-    id         Int      @id @default(autoincrement())
-    supplierId Int
-    productId  Int
-    quantity   Int
-    unitCost   Float
-    totalCost  Float
-    createdAt  DateTime @default(now())
-    supplier   Supplier @relation(fields: [supplierId], references: [id])
-    product    Product  @relation(fields: [productId], references: [id])
+  id         Int      @id @default(autoincrement())
+  supplierId Int
+  productId  Int
+  quantity   Int
+  unitCost   Float
+  totalCost  Float
+  createdAt  DateTime @default(now())
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
+  product    Product  @relation(fields: [productId], references: [id])
 }

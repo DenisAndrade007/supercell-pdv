@@ -35,9 +35,7 @@ router.post('/', async (req, res) => {
                     if (result.count === 0) throw new Error(`Estoque insuficiente para ${product.name}`);
                 }
 
-                // Usa o preço digitado no carrinho (se veio), senão o preço de venda do cadastro
                 const unitPrice = item.unitPrice != null ? Number(item.unitPrice) : product.salePrice;
-
                 subtotal += unitPrice * item.quantity;
                 saleItems.push({ productId: product.id, quantity: item.quantity, unitPrice });
             }
@@ -73,12 +71,14 @@ router.delete('/:id', async (req, res) => {
             if (!sale) throw new Error('Venda não encontrada');
 
             for (const item of sale.items) {
-                const product = await tx.product.findUnique({ where: { id: item.productId } });
-                if (product && !product.isService) {
-                    await tx.product.update({
-                        where: { id: product.id },
-                        data: { stock: { increment: item.quantity } },
-                    });
+                if (item.productId) {
+                    const product = await tx.product.findUnique({ where: { id: item.productId } });
+                    if (product && !product.isService) {
+                        await tx.product.update({
+                            where: { id: product.id },
+                            data: { stock: { increment: item.quantity } },
+                        });
+                    }
                 }
             }
 
