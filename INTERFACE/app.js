@@ -196,8 +196,42 @@ function renderItemsTable() {
     <tr><td>${p.name}</td><td>${p.isService ? '—' : p.category}</td><td>${money(p.costPrice)}</td><td>${money(p.salePrice)}</td>
     <td>${p.isService ? '—' : p.stock} ${!p.isService && p.stock <= 3 ? '<span class="badge badge-low">Baixo</span>' : ''}</td>
     <td><span class="badge ${p.isService ? 'badge-service' : 'badge-product'}">${p.isService ? 'Serviço' : 'Produto'}</span></td>
-    <td><button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})">Excluir</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Nenhum item cadastrado</td></tr>';
+    <td style="display:flex;gap:.4rem;flex-wrap:wrap;">
+      <button class="btn btn-primary btn-sm" onclick="openEditProduct(${p.id})">Editar</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})">Excluir</button>
+    </td></tr>`).join('') || '<tr><td colspan="7" class="empty">Nenhum item cadastrado</td></tr>';
 }
+
+function openEditProduct(id) {
+  const p = products.find(x => x.id === id); if (!p) return;
+  document.getElementById('edit-product-id').value = p.id;
+  document.getElementById('edit-product-name').value = p.name;
+  document.getElementById('edit-product-category').value = p.category;
+  document.getElementById('edit-product-cost').value = p.costPrice;
+  document.getElementById('edit-product-sale').value = p.salePrice;
+  document.getElementById('edit-product-stock').value = p.stock;
+  document.getElementById('edit-product-error').textContent = '';
+  document.getElementById('edit-product-modal').classList.remove('hidden');
+}
+function closeEditProduct() { document.getElementById('edit-product-modal').classList.add('hidden'); }
+async function saveProduct() {
+  const id = Number(document.getElementById('edit-product-id').value);
+  const name = document.getElementById('edit-product-name').value.trim();
+  if (!name) { document.getElementById('edit-product-error').textContent = 'Informe o nome'; return; }
+  const body = {
+    name,
+    category: document.getElementById('edit-product-category').value.trim() || 'Outro',
+    costPrice: Number(document.getElementById('edit-product-cost').value) || 0,
+    salePrice: Number(document.getElementById('edit-product-sale').value) || 0,
+    stock: Number(document.getElementById('edit-product-stock').value) || 0,
+  };
+  const res = await apiFetch(`${API}/api/products/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) { document.getElementById('edit-product-error').textContent = 'Erro ao salvar'; return; }
+  closeEditProduct();
+  loadProducts();
+  alert('Produto atualizado!');
+}
+
 async function deleteProduct(id) { if (!confirm('Excluir este item?')) return; await apiFetch(`${API}/api/products/${id}`, { method: 'DELETE' }); loadProducts(); }
 
 async function loadSales() {
@@ -451,7 +485,13 @@ async function loadCash() {
         <div class="cash-strip-item"><div class="lbl">Dinheiro</div><div class="val success">${money(summary.vendasDinheiro)}</div></div>
         <div class="cash-strip-item"><div class="lbl">PIX</div><div class="val success">${money(summary.vendasPix)}</div></div>
         <div class="cash-strip-item"><div class="lbl">Cartão</div><div class="val success">${money(summary.vendasCartao)}</div></div>
-        <div class="cash-strip-item"><div class="lbl">Esperado (dinheiro)</div><div class="val primary">${money(summary.esperado)}</div></div>
+        <div class="cash-strip-item"><div class="lbl">Vendas totais</div><div class="val success">${money(summary.vendasTotal)}</div></div>
+        <div class="cash-strip-item"><div class="lbl">Custo das vendas</div><div class="val warning">${money(summary.custoVendas)}</div></div>
+        <div class="cash-strip-item"><div class="lbl">Lucro bruto</div><div class="val success">${money(summary.lucroBruto)}</div></div>
+        <div class="cash-strip-item"><div class="lbl">Compras (fornecedores)</div><div class="val warning">${money(summary.compras)}</div></div>
+        <div class="cash-strip-item"><div class="lbl">Entradas</div><div class="val success">${money(summary.entradas)}</div></div>
+        <div class="cash-strip-item"><div class="lbl">Retiradas</div><div class="val warning">${money(summary.retiradas)}</div></div>
+        <div class="cash-strip-item"><div class="lbl">Resultado final</div><div class="val primary">${money(summary.resultado)}</div></div>
       </div>`;
     actionsEl.innerHTML = `
       <div class="cash-row">
@@ -464,9 +504,9 @@ async function loadCash() {
           </div>
         </div>
         <div class="cash-close-highlight"><h3>Fechar caixa</h3>
-          <p style="color:var(--muted);font-size:.8rem;margin-bottom:.5rem;">Conte o dinheiro físico e informe abaixo.</p>
+          <p style="color:var(--muted);font-size:.8rem;margin-bottom:.5rem;">Conferência do total recebido.</p>
           <div class="cash-inline">
-            <div class="f"><label>Valor contado (R$)</label><input id="cash-close-amount" type="number" step="0.01" /></div>
+            <div class="f"><label>Valor contado (R$)</label><input id="cash-close-amount" type="number" step="0.01" value="${summary.esperado}" /></div>
             <button class="btn btn-danger" onclick="closeCash()">Fechar Caixa</button>
           </div>
         </div>
@@ -504,7 +544,7 @@ async function closeCash() {
   if (!res.ok) return alert(data.error || 'Erro ao fechar caixa');
   const diff = data.difference;
   const diffMsg = diff === 0 ? 'Caixa bateu certinho!' : diff > 0 ? `Sobrou ${money(diff)} no caixa` : `Faltou ${money(Math.abs(diff))} no caixa`;
-  alert(`Caixa fechado!\n\nDinheiro: ${money(data.vendasDinheiro)}\nPIX: ${money(data.vendasPix)}\nCartão: ${money(data.vendasCartao)}\nEntradas: ${money(data.entradas)}\nRetiradas: ${money(data.retiradas)}\nEsperado (dinheiro): ${money(data.expected)}\nContado: ${money(data.closingAmount)}\n\n${diffMsg}`);
+  alert(`Caixa fechado!\n\nDinheiro: ${money(data.vendasDinheiro)}\nPIX: ${money(data.vendasPix)}\nCartão: ${money(data.vendasCartao)}\nVendas totais: ${money(data.vendasTotal)}\nCusto das vendas: ${money(data.custoVendas)}\nLucro bruto: ${money(data.lucroBruto)}\nCompras fornecedores: ${money(data.compras)}\nEntradas: ${money(data.entradas)}\nRetiradas: ${money(data.retiradas)}\nResultado final: ${money(data.resultado)}\nEsperado: ${money(data.expected)}\nContado: ${money(data.closingAmount)}\n\n${diffMsg}`);
   loadCash();
 }
 

@@ -41,19 +41,37 @@ async function getCashSummary(sessionId: number) {
     });
     if (!session) return null;
 
-    const sales = await prisma.sale.findMany({
-        where: { createdAt: { gte: session.openedAt } },
-    });
+    const [sales, entries] = await Promise.all([
+        prisma.sale.findMany({
+            where: { createdAt: { gte: session.openedAt } },
+            include: { items: { include: { product: true } } },
+        }),
+        prisma.stockEntry.findMany({
+            where: { createdAt: { gte: session.openedAt } },
+        }),
+    ]);
 
     const dinheiro = sales.filter(s => s.paymentMethod === 'Dinheiro').reduce((s, v) => s + v.totalAmount, 0);
     const pix = sales.filter(s => s.paymentMethod === 'PIX').reduce((s, v) => s + v.totalAmount, 0);
     const cartao = sales.filter(s => s.paymentMethod === 'Cartão').reduce((s, v) => s + v.totalAmount, 0);
     const outros = sales.filter(s => !['Dinheiro', 'PIX', 'Cartão'].includes(s.paymentMethod || '')).reduce((s, v) => s + v.totalAmount, 0);
 
+    const custoVendas = sales.reduce((sum, sale) => {
+        return sum + sale.items.reduce((s, item) => {
+            const cost = item.product ? item.product.costPrice : 0;
+            return s + cost * item.quantity;
+        }, 0);
+    }, 0);
+
+    const compras = entries.reduce((s, e) => s + e.totalCost, 0);
     const entradas = session.movements.filter(m => m.type === 'ENTRADA').reduce((s, m) => s + m.amount, 0);
     const retiradas = session.movements.filter(m => m.type === 'RETIRADA').reduce((s, m) => s + m.amount, 0);
 
-    const esperado = session.openingAmount + dinheiro + entradas - retiradas;
+    const vendasTotal = dinheiro + pix + cartao + outros;
+    const lucroBruto = vendasTotal - custoVendas;
+    const resultado = vendasTotal - custoVendas - compras + entradas - retiradas;
+
+    const esperado = session.openingAmount + vendasTotal + entradas - retiradas;
 
     return {
         openingAmount: session.openingAmount,
@@ -61,11 +79,15 @@ async function getCashSummary(sessionId: number) {
         vendasPix: pix,
         vendasCartao: cartao,
         vendasOutros: outros,
-        vendasTotal: dinheiro + pix + cartao + outros,
+        vendasTotal,
         vendasCount: sales.length,
+        custoVendas,
+        lucroBruto,
+        compras,
         entradas,
         retiradas,
         esperado,
+        resultado,
         movements: session.movements,
     };
 }
@@ -101,9 +123,13 @@ router.post('/close', async (req, res) => {
         vendasPix: summary.vendasPix,
         vendasCartao: summary.vendasCartao,
         vendasTotal: summary.vendasTotal,
+        custoVendas: summary.custoVendas,
+        lucroBruto: summary.lucroBruto,
+        compras: summary.compras,
         entradas: summary.entradas,
         retiradas: summary.retiradas,
         expected: summary.esperado,
+        resultado: summary.resultado,
         difference: (Number(closingAmount) || 0) - summary.esperado,
     });
 });

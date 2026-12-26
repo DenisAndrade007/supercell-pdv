@@ -444,7 +444,6 @@
                         <div class="report-card-sub">vendas realizadas</div>
                     </div>
                 </div>
-
                 <h3 class="section-title">Fechamento do período</h3>
                 <div class="finance">
                     <div class="finance-item">
@@ -463,7 +462,6 @@
                         <div class="finance-sub">entradas - saídas</div>
                     </div>
                 </div>
-
                 <div class="card">
                     <h3 class="card-title">Vendas do período</h3>
                     <table>
@@ -480,7 +478,6 @@
                         <tbody id="f-vendas"></tbody>
                     </table>
                 </div>
-
                 <div class="card">
                     <h3 class="card-title">Compras do período</h3>
                     <table>
@@ -541,6 +538,29 @@
                 <button class="btn btn-success" style="flex:1;" onclick="confirmFinishServiceOrder()">Confirmar
                     pagamento</button>
                 <button class="btn btn-danger" onclick="closeOsPayment()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDITAR PRODUTO -->
+    <div id="edit-product-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <h2 style="font-size:1.2rem;margin-bottom:1rem;">Editar Produto / Serviço</h2>
+            <input type="hidden" id="edit-product-id" />
+            <label>Nome</label>
+            <input id="edit-product-name" />
+            <label style="margin-top:.75rem;">Categoria</label>
+            <input id="edit-product-category" />
+            <label style="margin-top:.75rem;">Custo (R$)</label>
+            <input id="edit-product-cost" type="number" step="0.01" />
+            <label style="margin-top:.75rem;">Venda (R$)</label>
+            <input id="edit-product-sale" type="number" step="0.01" />
+            <label style="margin-top:.75rem;">Estoque</label>
+            <input id="edit-product-stock" type="number" />
+            <div id="edit-product-error" class="login-error"></div>
+            <div style="display:flex;gap:.5rem;margin-top:1rem;">
+                <button class="btn btn-primary" style="flex:1;" onclick="saveProduct()">Salvar</button>
+                <button class="btn btn-danger" onclick="closeEditProduct()">Cancelar</button>
             </div>
         </div>
     </div>
