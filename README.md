@@ -1,32 +1,3 @@
 # SuperCell — PDV e Controle de Estoque
 
-Sistema de ponto de venda (PDV), controle de estoque, ordens de serviço e fluxo de caixa desenvolvido para a loja **SuperCell**.
-
-## Funcionalidades
-
-- **Dashboard** com vendas do dia, OS abertas, clientes e estoque baixo
-- **PDV (Nova Venda)** simplificado para operação rápida
-- **Estoque** de produtos e serviços (custo, venda, quantidade)
-- **Ordens de Serviço** com cadastro de cliente e consulta por histórico
-- **Clientes** com nome, CPF, telefone e endereço
-- **Caixa** com abertura, movimentação, fechamento e histórico
-- **Relatórios** de vendas, custo e lucro por período
-- **Autenticação** com JWT, bcrypt, rate limiting e recuperação de senha
-
-## Stack
-
-| Camada | Tecnologia |
-|---|---|
-| Backend | Node.js + Express + TypeScript |
-| ORM | Prisma 7 |
-| Banco | PostgreSQL 16 (Docker) |
-| Autenticação | JWT + bcrypt |
-| Frontend | HTML + CSS + JavaScript puro |
-| Gerenciador | pnpm |
-
-## Estrutura
-
-```text
-SuperCell/
-├── API/          # Backend (Express, Prisma, PostgreSQL)
-└── INTERFACE/    # Frontend (HTML, CSS, JS)
+Sistema de ponto de venda (PDV), controle de estoque, ordens de serviço, fornecedores, fluxo de caixa e relatórios desenvolvido para a loja SuperCell. O sistema permite cadastrar produtos e serviços, controlar o estoque, registrar vendas com preço editável, abrir e finalizar ordens de serviço, gerenciar clientes com histórico, cadastrar fornecedores e registrar compras de estoque, controlar o caixa com separação por forma de pagamento, e consultar relatórios de vendas, custos, lucro e fechamento do período. A stack utilizada é Node.js, Express, TypeScript, Prisma 7, PostgreSQL 16 com Docker, JWT, bcrypt, HTML, CSS, JavaScript puro e pnpm. A estrutura do projeto é dividida em API (backend) e INTERFACE (frontend). Para rodar: entre na pasta API, execute pnpm install, docker compose up -d, pnpm exec prisma migrate dev, pnpm exec prisma generate, pnpm exec tsx prisma/seed.ts e pnpm dev; acesse http://localhost:3000/login com usuário admin e senha supercell123. A segurança inclui senhas com hash bcrypt, JWT com expiração de 8h, rate limiting no login e na recuperação, código de recuperação de uso único e rotas protegidas por middleware. O projeto foi desenvolvido com auxílio de IA durante todo o processo, incluindo definição da arquitetura, modelagem do banco, implementação das rotas, frontend, revisão de segurança, documentação e troubleshooting, com as decisões finais e testes feitos pelo desenvolvedor.
