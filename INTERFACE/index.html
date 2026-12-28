@@ -37,6 +37,9 @@
                     <button class="btn btn-sm btn-primary" onclick="openAccount()">Conta</button>
                     <button class="btn btn-sm btn-danger" onclick="logout()">Sair</button>
                 </div>
+                <div style="margin-top:.75rem;font-size:.7rem;color:var(--muted);text-align:center;">
+                    Desenvolvido por Denis Andrade
+                </div>
             </div>
         </aside>
 
@@ -279,22 +282,22 @@
                 <div class="card">
                     <h3 style="font-size:1rem;margin-bottom:1rem;">Registrar compra / entrada de estoque</h3>
                     <div class="grid">
-                        <div style="position:relative;">
+                        <div>
                             <label>Fornecedor</label>
-                            <input id="entry-supplier-search" placeholder="Digite o nome do fornecedor..."
-                                oninput="filterSupplierSuggestions()" autocomplete="off" />
-                            <div id="entry-supplier-suggestions" class="suggestions"></div>
-                            <input type="hidden" id="entry-supplier" />
+                            <select id="entry-supplier"></select>
                         </div>
-                        <div style="position:relative;">
+                        <div>
                             <label>Produto</label>
-                            <input id="entry-product-search" placeholder="Digite o nome do produto..."
-                                oninput="filterProductSuggestions()" autocomplete="off" />
-                            <div id="entry-product-suggestions" class="suggestions"></div>
-                            <input type="hidden" id="entry-product" />
+                            <input id="entry-product-name" placeholder="Digite o nome do produto" autocomplete="off" />
                         </div>
-                        <div><label>Quantidade</label><input id="entry-qty" type="number" min="1" /></div>
-                        <div><label>Custo unitário (R$)</label><input id="entry-cost" type="number" step="0.01" /></div>
+                        <div>
+                            <label>Quantidade</label>
+                            <input id="entry-qty" type="number" min="1" inputmode="numeric" />
+                        </div>
+                        <div>
+                            <label>Custo unitário (R$)</label>
+                            <input id="entry-cost" type="number" step="0.01" inputmode="decimal" />
+                        </div>
                     </div>
                     <button class="btn btn-success" onclick="createStockEntry()">Registrar Entrada</button>
                 </div>

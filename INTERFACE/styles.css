@@ -192,3 +192,7 @@ tr:hover{background:var(--surface2);}
 .suggestions div{padding:.6rem .8rem;cursor:pointer;font-size:.9rem;border-bottom:1px solid var(--border);}
 .suggestions div:last-child{border-bottom:none;}
 .suggestions div:hover{background:var(--surface2);}
+
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button{ -webkit-appearance: none; margin: 0; }
+input[type=number]{ -moz-appearance: textfield; appearance: textfield; }

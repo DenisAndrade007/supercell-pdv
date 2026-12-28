@@ -301,34 +301,10 @@ async function loadSuppliers() {
       <td>${money(e.unitCost)}</td>
       <td>${money(e.totalCost)}</td>
     </tr>`).join('') || '<tr><td colspan="6" class="empty">Nenhuma entrada registrada</td></tr>';
+
+  document.getElementById('entry-supplier').innerHTML = supplierList.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
 }
 
-function filterSupplierSuggestions() {
-  const q = (document.getElementById('entry-supplier-search').value || '').toLowerCase();
-  const box = document.getElementById('entry-supplier-suggestions');
-  const filtered = supplierList.filter(s => s.name.toLowerCase().includes(q));
-  if (!q) { box.classList.remove('show'); box.innerHTML = ''; return; }
-  box.innerHTML = filtered.map(s => `<div onclick="selectSupplierEntry(${s.id}, '${s.name.replace(/'/g, "\\'")}')">${s.name}</div>`).join('');
-  box.classList.add('show');
-}
-function selectSupplierEntry(id, name) {
-  document.getElementById('entry-supplier').value = id;
-  document.getElementById('entry-supplier-search').value = name;
-  document.getElementById('entry-supplier-suggestions').classList.remove('show');
-}
-function filterProductSuggestions() {
-  const q = (document.getElementById('entry-product-search').value || '').toLowerCase();
-  const box = document.getElementById('entry-product-suggestions');
-  const filtered = productList.filter(p => !p.isService && p.name.toLowerCase().includes(q));
-  if (!q) { box.classList.remove('show'); box.innerHTML = ''; return; }
-  box.innerHTML = filtered.map(p => `<div onclick="selectProductEntry(${p.id}, '${p.name.replace(/'/g, "\\'")}')">${p.name} (estoque ${p.stock})</div>`).join('');
-  box.classList.add('show');
-}
-function selectProductEntry(id, name) {
-  document.getElementById('entry-product').value = id;
-  document.getElementById('entry-product-search').value = name;
-  document.getElementById('entry-product-suggestions').classList.remove('show');
-}
 async function createSupplier() {
   const body = {
     name: document.getElementById('sup-name').value.trim(),
@@ -348,28 +324,41 @@ async function deleteSupplier(id) {
   if (!res.ok) return alert('Não foi possível excluir (pode ter compras vinculadas)');
   loadSuppliers();
 }
+
 async function createStockEntry() {
   const supplierId = Number(document.getElementById('entry-supplier').value);
-  const productId = Number(document.getElementById('entry-product').value);
+  const productName = document.getElementById('entry-product-name').value.trim();
   const quantity = Number(document.getElementById('entry-qty').value);
   const unitCost = Number(document.getElementById('entry-cost').value);
-  if (!supplierId || !productId || !quantity || !unitCost) {
-    return alert('Selecione fornecedor, produto, informe a quantidade e o custo unitário');
+
+  if (!supplierId || !productName || !quantity || !unitCost) {
+    return alert('Selecione fornecedor, informe o produto, quantidade e custo');
   }
+
+  let productId;
+  const existing = productList.find(p => p.name.toLowerCase() === productName.toLowerCase());
+  if (existing) {
+    productId = existing.id;
+  } else {
+    const createRes = await apiFetch(`${API}/api/products`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: productName, category: 'Outro', costPrice: unitCost, salePrice: unitCost, stock: 0, isService: false })
+    });
+    if (!createRes.ok) return alert('Erro ao criar produto');
+    const created = await createRes.json();
+    productId = created.id;
+  }
+
   const res = await apiFetch(`${API}/api/suppliers/entries`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ supplierId, productId, quantity, unitCost })
   });
   const data = await res.json();
   if (!res.ok) return alert(data.error || 'Erro ao registrar entrada');
+
+  document.getElementById('entry-product-name').value = '';
   document.getElementById('entry-qty').value = '';
   document.getElementById('entry-cost').value = '';
-  document.getElementById('entry-supplier').value = '';
-  document.getElementById('entry-product').value = '';
-  document.getElementById('entry-supplier-search').value = '';
-  document.getElementById('entry-product-search').value = '';
-  document.getElementById('entry-supplier-suggestions').classList.remove('show');
-  document.getElementById('entry-product-suggestions').classList.remove('show');
   alert('Entrada registrada! Estoque atualizado.');
   loadSuppliers();
 }
